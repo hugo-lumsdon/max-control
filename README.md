@@ -2,6 +2,24 @@
 
 A local controller for eQ-3 MAX! Cubes running their original firmware. Go embeds the Svelte interface in a single executable. No installer, Node, Java, Docker or cloud account is needed to run it.
 
+## See it in use
+
+One weekly graph with matching day colours, room-wide control for multiple valves, temporary exceptions and accessible diagnostics. These screenshots show the maintainer's real installation.
+
+![Weekly schedule editor with overlaid programmes and matching day colours](docs/images/weekly-schedule.png)
+
+![Room overview with temperatures, battery warnings and individual valve details](docs/images/rooms.png)
+
+![Shared room control and separate details for two valves](docs/images/room-valves.png)
+
+[Read the user manual](docs/USER_MANUAL.md) for setup, schedule editing, groups, exceptions, Cube settings and troubleshooting, with further screenshots. See [test coverage and how to run tests](docs/TESTING.md).
+
+## AI disclosure
+
+This project was generated using **OpenAI Codex**, an AI coding agent, under the direction of the maintainer. Codex generated the initial implementation, interface, tests and documentation, and assisted with code review and release preparation.
+
+AI-generated code can contain mistakes. The tests and validation described in this repository do not guarantee correct operation with every Cube or thermostat. Issues and contributions are welcome.
+
 ## Run
 
 Download the executable for your operating system and start it. On macOS or Linux, mark it executable first:

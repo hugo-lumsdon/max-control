@@ -170,7 +170,7 @@ The checks workflow runs formatting, frontend checks/tests, Go race tests/vet, b
 
 ## Validation and extension rules
 
-Protocol fixtures and fake TCP transports test parsing, commands, clock operations and readback. Backend tests exercise restart recovery, stale state, HTTP protections, discovery and storage. JavaScript tests cover shared-room decisions, stale controls, day copying/revert and colour stability. Browser smoke checks should use demo mode for writes; real hardware validation should use explicit, reversible changes with before/after snapshots.
+Protocol fixtures and fake TCP transports test parsing, commands, clock operations and readback. Backend tests exercise restart recovery, stale state, HTTP protections, discovery and storage. JavaScript tests cover shared-room decisions, stale controls, day copying/revert and colour stability. Automated Playwright scenarios run the embedded GUI and a fresh Go demo process per test in Chromium, Firefox and WebKit. Failed runs retain traces/screenshots. See [TESTING.md](TESTING.md). Browser smoke checks should use demo mode for writes; real hardware validation should use explicit, reversible changes with before/after snapshots.
 
 When extending the app:
 
