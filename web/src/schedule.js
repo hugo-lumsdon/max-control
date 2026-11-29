@@ -80,11 +80,17 @@ export function pointNames(week) {
     ? week.map((day) => day.map((point) => point.name || ''))
     : undefined;
 }
-export function namedWeek(week, names = []) {
-  return week.map((day, d) =>
-    day.map((point, i) => ({
-      ...point,
-      ...(names?.[d]?.[i] ? { name: names[d][i] } : {}),
-    })),
-  );
+// Equivalent Cube programmes may contain different redundant point counts.
+// Match labels by start time, never by a shifted period index in readback.
+export function namedWeek(week, names = [], reference = week) {
+  return week.map((day, d) => {
+    const source = reference?.[d] || day;
+    const labels = new Map(
+      source.map((point, i) => [i ? source[i - 1].until : 0, names?.[d]?.[i]]),
+    );
+    return day.map((point, i) => {
+      const name = labels.get(i ? day[i - 1].until : 0);
+      return { ...point, ...(name ? { name } : {}) };
+    });
+  });
 }

@@ -212,7 +212,11 @@
     const room = roomViews.find((room) => room.id === d.roomId);
     weekId =
       room && matchingRoomIds([room], d.schedule).length ? saved?.id || '' : '';
-    baseline = decorateWeek(d.schedule || [], saved?.pointNames);
+    baseline = decorateWeek(
+      d.schedule || [],
+      saved?.pointNames,
+      saved?.schedule,
+    );
     graphSelection = [graphDay];
     graphLayers = [];
     graphHistory = [];

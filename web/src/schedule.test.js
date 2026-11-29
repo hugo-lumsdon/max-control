@@ -50,4 +50,15 @@ test('point names round-trip as metadata and never enter native commands or equa
   assert.ok(sameDay(named[0], wire[0]));
   named[0][0].name = 'Changed';
   assert.equal(wire[0][0].name, undefined);
+  const readback = [
+    [
+      { until: 360, temperature: 21 },
+      { until: 720, temperature: 21 },
+      { until: 1440, temperature: 16 },
+    ],
+  ];
+  const restored = namedWeek(readback, [['Morning', 'Evening']], wire);
+  assert.equal(restored[0][0].name, 'Morning');
+  assert.equal(restored[0][1].name, undefined);
+  assert.equal(restored[0][2].name, 'Evening');
 });
