@@ -64,14 +64,17 @@ Measured on Linux with Go 1.27.4 after adding this suite:
 | Package | Statement coverage |
 | --- | ---: |
 | Cube client and protocol | 74.0% |
-| HTTP API | 91.5% |
+| HTTP API | 90.8% |
+| Temperature history | 84.7% |
 | Planner | 75.1% |
 | Diagnostics | 76.6% |
 | Storage | 78.6% |
 
-The suite has **62 Go test functions**, one fuzz target with normal-test seeds, **12 JavaScript domain tests**, and **16 browser scenarios run in Chromium, Firefox and WebKit** (48 browser executions). Table-driven Go tests include additional cases. Counts and coverage describe this baseline rather than a guarantee for future edits. Main-process startup is exercised by browser fixtures, but subprocess execution is not included in the Go unit coverage percentages.
+The suite has **72 Go test functions**, one fuzz target with normal-test seeds, **16 JavaScript domain tests**, and **18 browser scenarios run in Chromium, Firefox and WebKit** (54 browser executions). Table-driven Go tests include additional cases. Counts and coverage describe this baseline rather than a guarantee for future edits. Main-process startup is exercised by browser fixtures, but subprocess execution is not included in the Go unit coverage percentages.
 
 Coverage is a diagnostic, not proof of correctness. Some OS-specific I/O errors and network discovery paths remain dependent on the environment. Browser tests run on Linux; native Go tests run on Linux, macOS and Windows. Cross-compilation of ARM targets does not establish native execution on those processors. Actual radio reliability, battery behavior, physical heating response and every firmware variant require hardware testing.
+
+History regression tests cover the byte cap, chunk eviction, lower caps on restart, duplicate-minute recovery, partial/corrupt records, room aggregation, missing/mixed/offline observations, downsampling, I/O errors, API boundaries and all three browser engines. History chart helpers also test independent line gaps, stepped targets and exact axis labels.
 
 ## Fuzz malformed protocol data
 

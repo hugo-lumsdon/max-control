@@ -37,7 +37,7 @@ Recheck the published [svelte-check package metadata](https://registry.npmjs.org
 
 1. Resolve declared peer dependencies normally and regenerate the lockfile.
 2. Run a clean `npm ci`, formatting, `svelte-check`, JavaScript tests and a production build.
-3. Run all 48 browser executions against that built interface, plus Go race tests/vet and dependency audits.
+3. Run all 54 browser executions against that built interface, plus Go race tests/vet and dependency audits.
 4. Build all seven standalone executable targets.
 5. Build and smoke-test Docker when its base images or frontend toolchain change.
 6. Review CI on Linux/macOS/Windows and CodeQL results before merging.

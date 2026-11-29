@@ -2764,3 +2764,165 @@ header {
 .room-device-panel .hardware-device strong {
   font-size: 0.875rem;
 }
+
+/* Temperature history shares the application's existing typography and controls. */
+.history-heading p {
+  margin: 0.35rem 0 0;
+  color: #4b5b70;
+}
+.history-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+.history-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.history-toolbar select {
+  width: auto;
+  min-width: 130px;
+}
+.history-modes {
+  display: flex;
+  padding: 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+}
+.history-modes button {
+  padding: 0.45rem 0.8rem;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: #35465c;
+}
+.history-modes button.chosen {
+  color: #fff;
+  background: #293f58;
+}
+.history-storage {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: #4b5b70;
+}
+.history-grid {
+  display: grid;
+  gap: 1rem;
+}
+.history-card {
+  background: #fff;
+  border: 1px solid #d5deea;
+  border-radius: 10px;
+  padding: 1.15rem 1.3rem;
+  min-width: 0;
+}
+.history-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  justify-content: space-between;
+  align-items: center;
+}
+.history-card-heading h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+.history-legend {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8rem;
+}
+.measured-key {
+  color: #205fa7;
+}
+.target-key {
+  color: #a24b20;
+}
+.history-chart {
+  width: 100%;
+  display: block;
+  margin-top: 0.6rem;
+  overflow: visible;
+}
+.history-chart text {
+  fill: #45566b;
+  font-size: 12px;
+}
+.history-grid-line {
+  stroke: #e2e8f0;
+  stroke-width: 1;
+}
+.history-measured,
+.history-target {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.history-measured {
+  stroke: #286bb6;
+}
+.history-target {
+  stroke: #bd602e;
+  stroke-dasharray: 6 4;
+}
+.history-cursor {
+  stroke: #a7b5c6;
+  stroke-dasharray: 3 4;
+}
+.history-dot {
+  fill: #286bb6;
+}
+.history-target-dot {
+  fill: #bd602e;
+}
+.history-reading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.2rem;
+  font-size: 0.8rem;
+  color: #45566b;
+  min-height: 1.4rem;
+}
+.history-reading time {
+  color: #293f58;
+}
+.history-values {
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  color: #45566b;
+}
+.history-values summary {
+  cursor: pointer;
+}
+.history-values table {
+  margin-top: 0.5rem;
+  width: 100%;
+  text-align: left;
+}
+.history-values th,
+.history-values td {
+  padding: 0.4rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+.history-empty {
+  padding: 2.5rem 1rem;
+  color: #4b5b70;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .history-storage {
+    margin-left: 0;
+    width: 100%;
+  }
+  .history-card {
+    padding: 0.85rem;
+  }
+  .history-modes button {
+    padding: 0.4rem 0.6rem;
+  }
+}

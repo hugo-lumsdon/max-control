@@ -8,17 +8,49 @@ import (
 	"io/fs"
 	"maxcontrol/internal/cube"
 	"maxcontrol/internal/diagnostics"
+	"maxcontrol/internal/history"
 	"maxcontrol/internal/planner"
 	"mime"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
+	"time"
 )
 
 // New serves embedded assets. Host and Origin checks prevent cross-site writes;
 // this is a local application, not an authenticated public internet service.
 func New(c *cube.Client, plan *planner.Planner, logs *diagnostics.Logger, assets fs.FS, allowedHosts ...string) http.Handler {
+	return NewWithHistory(c, plan, logs, assets, nil, allowedHosts...)
+}
+
+// NewWithHistory adds optional, independently failing observation storage.
+func NewWithHistory(c *cube.Client, plan *planner.Planner, logs *diagnostics.Logger, assets fs.FS, temperatures *history.Store, allowedHosts ...string) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/history", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if temperatures == nil {
+			http.Error(w, "Temperature history storage unavailable; inspect Logs", 503)
+			return
+		}
+		hours := 24
+		if value := r.URL.Query().Get("hours"); value != "" {
+			n, e := strconv.Atoi(value)
+			if e != nil || n < 1 || n > 366*24 {
+				http.Error(w, "hours must be between 1 and 8784", 400)
+				return
+			}
+			hours = n
+		}
+		end := time.Now().Unix() + 1
+		data, e := temperatures.Query(end-int64(hours)*3600, end, 1440)
+		if e != nil {
+			logs.Add("ERROR", "history", "Cannot read temperature history: "+e.Error(), "", "")
+			http.Error(w, "Cannot read temperature history; inspect Logs", 500)
+			return
+		}
+		respond(w, data)
+	})
 	mux.HandleFunc("POST /api/refresh", func(w http.ResponseWriter, r *http.Request) {
 		c.RequestRefresh()
 		respond(w, map[string]bool{"queued": true})

@@ -2,9 +2,9 @@
 
 MAX Control runs locally and controls an original-firmware eQ-3 MAX! Cube. The Cube coordinates the thermostats and keeps their native weekly programmes. You use a browser to view rooms, edit programmes and diagnose problems.
 
-[Quick start](#start-the-application) · [Rooms](#rooms-and-valves) · [Schedules](#edit-a-weekly-programme) · [Groups](#room-groups) · [Exceptions](#temporary-exceptions) · [Settings](#connection-and-clock-settings) · [Troubleshooting](#diagnose-a-problem)
+[Quick start](#start-the-application) · [Rooms](#rooms-and-valves) · [Schedules](#edit-a-weekly-programme) · [History](#temperature-history) · [Groups](#room-groups) · [Exceptions](#temporary-exceptions) · [Settings](#connection-and-clock-settings) · [Troubleshooting](#diagnose-a-problem)
 
-Screenshots below show a real home installation, published with the maintainer's permission. Room names, readings and warnings are examples from that installation, not defaults or promises about your hardware. Capturing these screens did not change its heating settings.
+Room/control screenshots show a real home installation, published with the maintainer's permission. The History example uses clearly labelled synthetic simulator observations. Room names, readings and warnings are examples from that installation, not defaults or promises about your hardware. Capturing these screens did not change its heating settings.
 
 ## Start the application
 
@@ -87,6 +87,18 @@ Only Wednesday changes. To replace several days, select those days first and che
 Select destination rooms in **Apply to rooms**, then click **Apply week to …**. A room containing two valves is a single destination. Activity distinguishes queueing, acceptance and readback verification. The revert baseline advances only after confirmed readback, or successful simulation in demo mode.
 
 A multi-command programme update is not atomic: some commands can succeed before another fails. After an uncertain/partial result, inspect Activity and reload current Cube state before deciding what to resend. A pre-write backup is saved locally.
+
+## Temperature history
+
+Choose **History** in the sidebar. Each room has one graph with a solid blue measured-temperature line and a dashed orange reported-target line. Use **Both**, **Measured only** or **Target only** to compare either series. The target is what the Cube reports, not a reconstruction from the current schedule.
+
+![Temperature history with measured and target overlays; synthetic simulator example](images/temperature-history.png)
+
+Select **Last hour**, **24 hours**, **7 days**, **30 days** or **90 days**. Hover to inspect a reading, or expand **Recent samples** for a table. Short views use minute samples; long views show their averaging interval. Missing data and long recording interruptions leave gaps. Cached Cube observations remain explicitly labelled.
+
+History starts while the app is running, even with the browser closed. It does not backfill past temperatures. It uses compact flat files capped at 16 MiB by default; the toolbar shows usage, cap and oldest observation. Start with `--history-mib 64` (or `MAX_HISTORY_MIB=64`) to change the cap to 64 MiB. Accepted values are 1–256 MiB; oldest chunks are automatically removed as needed. Five rooms use about 112.5 KiB per day, so the default cap holds roughly 145 days.
+
+For two valves, the graph follows the same room measurement rules as the live controls; different valve targets are not averaged. History never sends commands. See [the history guide](HISTORY.md) for the exact file format and recovery behavior. Copy the `history/` folder with the stopped application's data-directory backup: JSON exports do not contain the binary history.
 
 ## Room groups
 
@@ -188,7 +200,7 @@ Definitely unsent queued commands may recover after restart when tied to the sam
 ./max-control-linux-amd64 --licenses
 ```
 
-Saved connection settings override the initial `--cube` value on later starts. `MAX_CUBE`, `MAX_DATA`, `MAX_LISTEN`, `MAX_CUBE_TIMEZONE` and `MAX_ALLOWED_HOST` provide environment defaults. `--allowed-host` permits named reverse-proxy hosts; it does not add authentication.
+Saved connection settings override the initial `--cube` value on later starts. `MAX_CUBE`, `MAX_DATA`, `MAX_LISTEN`, `MAX_CUBE_TIMEZONE`, `MAX_HISTORY_MIB` and `MAX_ALLOWED_HOST` provide environment defaults. `--allowed-host` permits named reverse-proxy hosts; it does not add authentication.
 
 Demo mode never connects to heating hardware. It defaults to a separate `demo` data subdirectory. An explicit `--data` path is used as-is, so keep it separate from your live data. Demo temperatures are synthetic.
 
@@ -200,4 +212,4 @@ The Docker builder uses Node 26 LTS to build the frontend and embeds it in the G
 
 Keep the default loopback listener for local use. There are no accounts or built-in TLS. Remote access needs an authenticated reverse proxy; do not expose the app or Cube directly to the public internet.
 
-This version does not pair/unpair devices, write hardware DHCP/static settings, provide advanced valve calibration, store temperature history or automatically restore backups. It is independent of eQ-3/ELV and was generated using OpenAI Codex under maintainer direction. See [architecture](ARCHITECTURE.md), [testing](TESTING.md) and [security](../SECURITY.md).
+This version does not pair/unpair devices, write hardware DHCP/static settings, provide advanced valve calibration, automatically restore backups. It is independent of eQ-3/ELV and was generated using OpenAI Codex under maintainer direction. See [architecture](ARCHITECTURE.md), [testing](TESTING.md) and [security](../SECURITY.md).

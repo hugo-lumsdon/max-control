@@ -4,13 +4,15 @@ A local controller for eQ-3 MAX! Cubes running their original firmware. Go embed
 
 ## See it in use
 
-One weekly graph with matching day colours, room-wide control for multiple valves, temporary exceptions and accessible diagnostics. These screenshots show the maintainer's real installation.
+One weekly graph with matching day colours, room-wide control for multiple valves, temperature history, temporary exceptions and accessible diagnostics. Room/control screenshots show the maintainer's real installation; the history preview uses clearly labelled simulator data.
 
 ![Weekly schedule editor with overlaid programmes and matching day colours](docs/images/weekly-schedule.png)
 
 ![Room overview with temperatures, battery warnings and individual valve details](docs/images/rooms.png)
 
 ![Shared room control and separate details for two valves](docs/images/room-valves.png)
+
+![Room temperature history with measured and target overlays (simulator example)](docs/images/temperature-history.png)
 
 [Read the user manual](docs/USER_MANUAL.md) for setup, schedule editing, groups, exceptions, Cube settings and troubleshooting, with further screenshots. See [test coverage and how to run tests](docs/TESTING.md).
 
@@ -43,7 +45,7 @@ Saved connection settings take precedence on later starts. This data directory i
 
 ## One executable, local data
 
-Configuration, command history, logs and backups are stored outside the executable:
+Configuration, temperature history, command history, logs and backups are stored outside the executable:
 
 | System | Default data directory |
 | --- | --- |
@@ -80,6 +82,14 @@ A wall thermostat supplies the room temperature when available. Otherwise the ro
 - Days support up to thirteen periods, five-minute boundaries and 0.5°C steps between 5 and 30°C. Editing the graph never sends commands until you apply it.
 
 Choose destination rooms or a saved room group and apply the week. Check **Activity** for queued, accepted and readback-confirmed results. A multi-command write can partially succeed; inspect the current Cube programme before retrying an uncertain result.
+
+## Temperature history
+
+**History** shows one timeline per room, with measured temperature and the valve's reported target overlaid. Switch between both series or either individually, choose a time range and inspect readings. Cached or unavailable data is labelled rather than presented as fresh measurements.
+
+History is recorded once per minute into compact **16-byte binary records**. Managed history files default to a **16 MiB disk cap**; oldest chunks roll off automatically. Five rooms retain roughly 145 days at that cap. Configure 1–256 MiB with `--history-mib` or `MAX_HISTORY_MIB`. Recording starts when the app runs; it cannot reconstruct past temperatures from the Cube.
+
+See the [history guide](docs/HISTORY.md) for retention, aggregation, data format and backup details.
 
 ## Exceptions and clock
 
@@ -141,7 +151,7 @@ Docker is optional. `MAX_CUBE=192.0.2.10:62910 docker compose up --build -d` sup
 
 The default HTTP listener is loopback. There is no account system or TLS. For access beyond this host, use an authenticated reverse proxy and explicitly allow its hostname with `--allowed-host`. Do not expose the app or Cube to the public internet. Close integrations that keep an exclusive Cube connection open.
 
-Supported: original-firmware MAX! room control, native weekly programmes, native Holiday overrides and diagnostics. Pairing/unpairing, hardware DHCP/static writes, advanced valve calibration, temperature history and automatic backup restoration remain outside this version. Cached Cube readback does not independently prove radio delivery or Holiday expiry.
+Supported: original-firmware MAX! room control, native weekly programmes, native Holiday overrides and diagnostics. Pairing/unpairing, hardware DHCP/static writes, advanced valve calibration, automatic backup restoration remain outside this version. Cached Cube readback does not independently prove radio delivery or Holiday expiry.
 
 See [dependency compatibility](docs/DEPENDENCIES.md), [contributing](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md), [review](docs/REVIEW.md) and [security](SECURITY.md).
 

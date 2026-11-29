@@ -414,3 +414,83 @@ test('day colours survive navigation after a programme splits', async ({
   await navigation(page, 'Schedules').click();
   expect(await colours()).toEqual(before);
 });
+
+test('history records actual backend observations and toggles both series', async ({
+  page,
+  request,
+  app,
+}) => {
+  await navigation(page, 'History').click();
+  await expect(
+    page.getByRole('heading', { name: 'Temperature history', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('img', {
+      name: 'Living room: measured and target temperature over time',
+    }),
+  ).toBeVisible();
+  const response = await request.get(`${app.url}/api/history?hours=24`);
+  const data = await response.json();
+  expect(data.series).toHaveLength(4);
+  expect(data.bytes).toBeLessThanOrEqual(data.limit);
+  await page.getByRole('button', { name: 'Target only', exact: true }).click();
+  await expect(
+    page.getByRole('img', {
+      name: 'Living room: target temperature over time',
+    }),
+  ).toBeVisible();
+  await expect(page.locator('.history-measured')).toHaveCount(0);
+  await page
+    .getByRole('button', { name: 'Measured only', exact: true })
+    .click();
+  await expect(page.locator('.history-target')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Both', exact: true }).click();
+  await page
+    .getByRole('combobox', { name: 'History time range' })
+    .selectOption('168');
+  await expect(
+    page.getByRole('img', {
+      name: 'Living room: measured and target temperature over time',
+    }),
+  ).toBeVisible();
+  expect((await state(request, app)).operations).toHaveLength(0);
+});
+
+test('history handles empty rooms, missing series and failed reads explicitly', async ({
+  page,
+}) => {
+  await page.route('**/api/history?*', (route) =>
+    route.fulfill({
+      json: {
+        series: [],
+        bytes: 0,
+        limit: 16777216,
+        interval: 60,
+        oldest: 0,
+        error: '',
+      },
+    }),
+  );
+  await navigation(page, 'History').click();
+  await expect(page.getByText(/No observations in this range/)).toHaveCount(4);
+  await page.unroute('**/api/history?*');
+  await page.route('**/api/history?*', (route) =>
+    route.fulfill({
+      status: 503,
+      body: 'Test: history disk unavailable',
+      contentType: 'text/plain',
+    }),
+  );
+  await page
+    .getByRole('button', { name: 'Refresh history', exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole('alert')
+      .filter({ hasText: 'Test: history disk unavailable' }),
+  ).toBeVisible();
+  await navigation(page, 'Schedules').click();
+  await expect(
+    page.getByRole('heading', { name: 'Weekly schedule', exact: true }),
+  ).toBeVisible();
+});

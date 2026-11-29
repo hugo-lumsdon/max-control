@@ -1,5 +1,6 @@
 <script>
   import { onMount } from 'svelte';
+  import TemperatureHistory from './TemperatureHistory.svelte';
   import WeeklyEditor from './WeeklyEditor.svelte';
   import CubeSettings from './CubeSettings.svelte';
   import RoomDevices from './RoomDevices.svelte';
@@ -400,6 +401,12 @@
         <Icon name="schedule" />Schedules
       </button>
       <button
+        class:nav-active={page === 'history'}
+        onclick={() => go('history')}
+      >
+        <Icon name="activity" />History
+      </button>
+      <button
         class:nav-active={page === 'activity'}
         onclick={() => go('activity')}
       >
@@ -445,19 +452,21 @@
         <span class="header-cube">MAX! Cube</span>
         {page === 'room'
           ? roomName
-          : page === 'activity'
-            ? 'Activity'
-            : page === 'logs'
-              ? 'Logs'
-              : page === 'system'
-                ? 'Settings'
-                : page === 'schedules'
-                  ? 'Schedules'
-                  : page === 'groups'
-                    ? 'Room groups'
-                    : page === 'exceptions'
-                      ? 'Exceptions'
-                      : 'Rooms'}
+          : page === 'history'
+            ? 'History'
+            : page === 'activity'
+              ? 'Activity'
+              : page === 'logs'
+                ? 'Logs'
+                : page === 'system'
+                  ? 'Settings'
+                  : page === 'schedules'
+                    ? 'Schedules'
+                    : page === 'groups'
+                      ? 'Room groups'
+                      : page === 'exceptions'
+                        ? 'Exceptions'
+                        : 'Rooms'}
       </div>
       <div class="header-right">
         <span class="connection" class:offline={!state.connected}>
@@ -523,7 +532,9 @@
             <Icon name="exception" size={16} />Exceptions
           </button>
         </div>{/if}
-      {#if page === 'overview'}
+      {#if page === 'history'}
+        <TemperatureHistory rooms={state.rooms} timezone={state.cubeTimezone} />
+      {:else if page === 'overview'}
         <div class="page-heading">
           <div><h1>Rooms</h1></div>
           <div class="sync">

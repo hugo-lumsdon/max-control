@@ -33,6 +33,7 @@ The native weekly programme continues to run when this application stops. Future
 | `internal/cube/discovery.go` | Bounded LAN discovery and candidate validation |
 | `internal/cube/settings.go` | Connection identity, timezone configuration and Cube clock operations |
 | `internal/planner` | Saved room groups, multi-room application and timed exceptions |
+| `internal/history` | Bounded, checksummed minute observations and room history queries |
 | `internal/storage` | Atomic JSON file replacement and platform-specific directory synchronization |
 | `internal/diagnostics` | Bounded in-memory log snapshots and rotated JSON log files |
 | `internal/appinfo` | Embedded version and licence notices |
@@ -138,12 +139,21 @@ JSON writes use unique temporary files, file synchronization, close and atomic r
 
 Defaults use `os.UserConfigDir()/max-control`: Linux XDG configuration, macOS Application Support and Windows AppData. `--data` or `MAX_DATA` overrides this. Demo mode defaults to a separate `demo` subdirectory; an explicit directory is used as supplied. Do not run demo and live instances against the same directory, or share a directory between physical Cubes. Exports aid inspection; automatic restore is not implemented.
 
+## Temperature history
+
+A separate recorder reads client snapshots every fifteen seconds and records at most one observation per native room per UTC minute. It never opens another Cube connection or submits a command. Wall-thermostat measurements take precedence, otherwise available valve measurements are averaged. Target disagreements stay missing; cached and offline observations have explicit flags.
+
+`internal/history` appends sixteen-byte CRC-protected records to bounded 64 KiB chunks under the data directory. It evicts oldest chunks before exceeding the configured cap (16 MiB default, 1–256 MiB at startup). Restart recovery reconstructs minute deduplication from complete records, truncates partial tails and skips bad checksums. Buffered queries downsample to a bounded number of points per room without creating an unbounded in-memory archive. History I/O failures are independent of heating control.
+
+`TemperatureHistory.svelte` renders measured lines and stepped observed targets on one graph per room. Ranges, series toggles, point inspection, provenance labels and a recent-samples table expose the data. See [HISTORY.md](HISTORY.md) for byte layout, aggregation and retention semantics.
+
 ## HTTP boundary
 
 The API serves state, planner data, operation submission, settings, discovery, logs and exports. Routes are defined centrally in `internal/httpapi/httpapi.go`:
 
 | Route | Purpose |
 | --- | --- |
+| `GET /api/history?hours=24` | Bounded room observations and storage status |
 | `GET /api/state` | Cube state, devices and operation snapshots |
 | `POST /api/refresh` | Request a poll |
 | `POST /api/devices/{address}` | Submit a control or programme operation |
@@ -183,6 +193,6 @@ When extending the app:
 
 ## Known limits
 
-Hardware DHCP/static-address **writes are not implemented**: a verified original-firmware write format is still needed. App automatic/manual discovery settings do not change hardware DHCP behavior. Pairing/unpairing, advanced valve calibration, historical temperature storage and automatic backup restoration are also outside this version. No amount of app-side caching can establish radio freshness that the Cube protocol does not report.
+Hardware DHCP/static-address **writes are not implemented**: a verified original-firmware write format is still needed. App automatic/manual discovery settings do not change hardware DHCP behavior. Pairing/unpairing, advanced valve calibration, automatic backup restoration are also outside this version. No amount of app-side caching can establish radio freshness that the Cube protocol does not report.
 
 See [NETWORKING.md](NETWORKING.md) for protocol evidence and [REVIEW.md](REVIEW.md) for review findings and validation limits.
