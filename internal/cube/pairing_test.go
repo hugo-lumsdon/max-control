@@ -18,7 +18,8 @@ import (
 
 func waitPair(t *testing.T, c *Client, status string) {
 	t.Helper()
-	end := time.Now().Add(6 * time.Second)
+	// Native Windows race/coverage runs can spend seconds flushing each durable step.
+	end := time.Now().Add(30 * time.Second)
 	for time.Now().Before(end) {
 		s := c.Snapshot()
 		if s.Pairing != nil && s.Pairing.Status == status && c.ioMu.TryLock() {
