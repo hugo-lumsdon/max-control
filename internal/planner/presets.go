@@ -11,11 +11,13 @@ import (
 // Preset is a day template or a named full week; neither sends hardware commands.
 // Missing Kind is a legacy weekly preset and remains readable without conversion.
 type Preset struct {
-	Kind     string          `json:"kind,omitempty"`
-	Periods  []cube.Period   `json:"periods,omitempty"`
-	ID       string          `json:"id"`
-	Name     string          `json:"name"`
-	Schedule [][]cube.Period `json:"schedule,omitempty"`
+	// PointNames are application metadata in period order, never Cube payloads.
+	PointNames [][]string      `json:"pointNames,omitempty"`
+	Kind       string          `json:"kind,omitempty"`
+	Periods    []cube.Period   `json:"periods,omitempty"`
+	ID         string          `json:"id"`
+	Name       string          `json:"name"`
+	Schedule   [][]cube.Period `json:"schedule,omitempty"`
 }
 
 // defaultPresets seed new/older installations; explicit saved empty lists stay empty.
@@ -55,6 +57,32 @@ func presetKind(preset Preset) string {
 }
 
 func validatePreset(preset Preset) error {
+	if len(preset.PointNames) > 0 {
+		week := preset.Schedule
+		if preset.Kind == "day" {
+			week = [][]cube.Period{preset.Periods}
+		}
+		if len(preset.PointNames) != len(week) {
+			return fmt.Errorf("point names must match the schedule days")
+		}
+		for day, names := range preset.PointNames {
+			if len(names) != 0 && len(names) != len(week[day]) {
+				return fmt.Errorf("point names must match the day periods")
+			}
+			seen := map[string]bool{}
+			for _, name := range names {
+				key := strings.ToLower(strings.TrimSpace(name))
+				if len(name) > 80 {
+					return fmt.Errorf("point names must be at most 80 characters")
+				}
+				if key != "" && seen[key] {
+					return fmt.Errorf("point names must be unique within each day")
+				}
+				seen[key] = true
+			}
+		}
+	}
+
 	if len(strings.TrimSpace(preset.Name)) < 1 || len(preset.Name) > 80 {
 		return fmt.Errorf("use a preset name of 1–80 characters")
 	}
@@ -112,6 +140,7 @@ func (p *Planner) SavePreset(preset Preset) (Preset, error) {
 			return preset, fmt.Errorf("unknown preset")
 		}
 	}
+	preset.PointNames = clonePointNames(preset.PointNames)
 	preset.Schedule = cloneSchedule(preset.Schedule)
 	preset.Periods = append([]cube.Period(nil), preset.Periods...)
 	for i := range next {
@@ -125,6 +154,7 @@ func (p *Planner) SavePreset(preset Preset) (Preset, error) {
 		return preset, err
 	}
 	// Do not return aliases into the planner's protected state either.
+	preset.PointNames = clonePointNames(preset.PointNames)
 	preset.Schedule = cloneSchedule(preset.Schedule)
 	preset.Periods = append([]cube.Period(nil), preset.Periods...)
 	return preset, nil
@@ -164,4 +194,16 @@ func (p *Planner) DeletePreset(id string) error {
 		return err
 	}
 	return nil
+}
+
+// Copy nested labels so callers cannot mutate a persisted template through aliases.
+func clonePointNames(names [][]string) [][]string {
+	if names == nil {
+		return nil
+	}
+	result := make([][]string, len(names))
+	for day := range names {
+		result[day] = append([]string(nil), names[day]...)
+	}
+	return result
 }

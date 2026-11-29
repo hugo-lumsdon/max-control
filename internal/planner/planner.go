@@ -160,6 +160,8 @@ func (p *Planner) SaveGroup(g Group) (Group, error) {
 	if e := validateRooms(g.Rooms, p.client.Snapshot()); e != nil {
 		return g, e
 	}
+	// Persist owned room IDs; callers may reuse both input and return values.
+	g.Rooms = append([]int(nil), g.Rooms...)
 	old := append([]Group{}, p.data.Groups...)
 	if g.ID == "" {
 		g.ID = rand.Text()
@@ -180,6 +182,7 @@ func (p *Planner) SaveGroup(g Group) (Group, error) {
 		p.data.Groups = old
 		return g, e
 	}
+	g.Rooms = append([]int(nil), g.Rooms...)
 	return g, nil
 }
 func (p *Planner) Apply(a Apply) []Result {
@@ -261,6 +264,7 @@ func (p *Planner) AddException(e Exception) (Exception, error) {
 			}
 		}
 	}
+	e.Rooms = append([]int(nil), e.Rooms...)
 	e.ID = rand.Text()
 	e.Status = "scheduled"
 	e.Results = []Result{}
@@ -269,6 +273,7 @@ func (p *Planner) AddException(e Exception) (Exception, error) {
 		p.data.Exceptions = p.data.Exceptions[:len(p.data.Exceptions)-1]
 		return e, err
 	}
+	e.Rooms = append([]int(nil), e.Rooms...)
 	return e, nil
 }
 

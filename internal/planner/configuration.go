@@ -3,6 +3,8 @@ package planner
 import (
 	"errors"
 	"fmt"
+
+	"maxcontrol/internal/cube"
 )
 
 // RestoreConfiguration replaces saved selections and presets while preserving scheduled exceptions.
@@ -39,6 +41,24 @@ func (p *Planner) RestoreConfiguration(groups []Group, presets []Preset, commit 
 			return err
 		}
 	}
+	// Own the restored nested slices just as SavePreset does. The caller may
+	// reuse its decoded import after this transaction completes.
+	if presets != nil {
+		owned := make([]Preset, len(presets))
+		for i, preset := range presets {
+			preset.Schedule = cloneSchedule(preset.Schedule)
+			preset.Periods = append([]cube.Period(nil), preset.Periods...)
+			preset.PointNames = clonePointNames(preset.PointNames)
+			owned[i] = preset
+		}
+		presets = owned
+	}
+	ownedGroups := make([]Group, len(groups))
+	for i, group := range groups {
+		group.Rooms = append([]int(nil), group.Rooms...)
+		ownedGroups[i] = group
+	}
+	groups = ownedGroups
 	oldPresets := p.data.Presets
 	if presets != nil {
 		p.data.Presets = presets

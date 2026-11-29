@@ -1,9 +1,13 @@
 package httpapi
 
 import (
+	"encoding/json"
+	"fmt"
+	"maxcontrol/internal/cube"
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"maxcontrol/internal/planner"
@@ -85,5 +89,37 @@ func TestConfigurationPresetsRestoreAndExplicitEmptySurviveRestart(t *testing.T)
 	current := decodeResponse[planner.Data](t, call(t, h, "GET", "/api/planner", nil, 200))
 	if len(current.Presets) != 0 {
 		t.Fatal("invalid preset import mutated configuration")
+	}
+}
+
+// A full label library must be importable after exporting it. The bound still
+// rejects unbounded request bodies, but accounts for the maximum valid metadata.
+func TestMaximumNamedPresetLibraryRoundTripsConfiguration(t *testing.T) {
+	h, _, _ := apiFixture(t)
+	config := decodeResponse[configuration](t, call(t, h, "GET", "/api/backup", nil, 200))
+	config.Presets = make([]planner.Preset, 100)
+	for i := range config.Presets {
+		preset := planner.Preset{ID: fmt.Sprintf("week-%d", i), Name: fmt.Sprintf("Week %d", i), Kind: "week", Schedule: make([][]cube.Period, 7), PointNames: make([][]string, 7)}
+		for day := 0; day < 7; day++ {
+			for point := 0; point < 13; point++ {
+				until := (point + 1) * 60
+				if point == 12 {
+					until = 1440
+				}
+				preset.Schedule[day] = append(preset.Schedule[day], cube.Period{Until: until, Temperature: 20})
+				preset.PointNames[day] = append(preset.PointNames[day], fmt.Sprintf("%02d", point)+strings.Repeat("&", 78))
+			}
+		}
+		config.Presets[i] = preset
+	}
+	encoded, _ := json.Marshal(config)
+	if len(encoded) <= 1024*1024 {
+		t.Fatal("fixture does not cover the previous import limit")
+	}
+	call(t, h, "POST", "/api/backup", config, 200)
+	exported := decodeResponse[configuration](t, call(t, h, "GET", "/api/backup", nil, 200))
+	call(t, h, "POST", "/api/backup", exported, 200)
+	if !reflect.DeepEqual(exported.Presets, config.Presets) {
+		t.Fatal("labels changed in export")
 	}
 }

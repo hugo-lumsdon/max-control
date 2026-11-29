@@ -114,3 +114,32 @@ func TestLegacyMissingOperationNeedsAttention(t *testing.T) {
 		t.Fatal("lost operation hidden")
 	}
 }
+
+func TestSavedSelectionsOwnTheirRoomSlices(t *testing.T) {
+	dir := t.TempDir()
+	p, err := New(dir, cube.New("unused", dir, true))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rooms := []int{1}
+	group, err := p.SaveGroup(Group{Name: "Selection", Rooms: rooms})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rooms[0] = 2
+	group.Rooms[0] = 3
+	if p.Snapshot().Groups[0].Rooms[0] != 1 {
+		t.Fatal("group room alias")
+	}
+	rooms = []int{1}
+	start := time.Now().UTC().Truncate(time.Minute)
+	exception, err := p.AddException(Exception{Name: "Away", Rooms: rooms, Start: start, End: start.Add(2 * time.Hour).Truncate(30 * time.Minute), Timezone: "Europe/London", Temperature: 16})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rooms[0] = 2
+	exception.Rooms[0] = 3
+	if p.Snapshot().Exceptions[0].Rooms[0] != 1 {
+		t.Fatal("exception room alias")
+	}
+}

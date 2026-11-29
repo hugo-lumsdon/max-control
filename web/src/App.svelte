@@ -1,4 +1,5 @@
 <script>
+  import { nativeWeek, namedWeek as decorateWeek } from './schedule.js';
   import { tabKeydown } from './tabs.js';
   import { onMount } from 'svelte';
   import WeeklyScheduleControls from './WeeklyScheduleControls.svelte';
@@ -89,14 +90,7 @@
   $: weeklyPresets = (planner.presets || []).filter(
     (item) => item.kind !== 'day',
   );
-  $: namedWeek =
-    weeklyPresets.find((item) => item.id === weekId) ||
-    (!currentRoom?.scheduleMixed &&
-      weeklyPresets.find(
-        (item) =>
-          programmeKey(item.schedule) &&
-          programmeKey(item.schedule) === programmeKey(baseline),
-      ));
+  $: namedWeek = weeklyPresets.find((item) => item.id === weekId);
   let state = { rooms: [], devices: [], operations: [], connected: false },
     selected = null,
     page = 'schedules',
@@ -209,12 +203,21 @@
   function loadSchedule(d) {
     pendingWeek = null;
     weekId = '';
-    baseline = structuredClone(d.schedule || []);
+    const saved = weeklyPresets.find(
+      (item) =>
+        programmeKey(item.schedule) &&
+        programmeKey(item.schedule) === programmeKey(d.schedule),
+    );
+    // Only a fully aligned room is identified as using a saved week.
+    const room = roomViews.find((room) => room.id === d.roomId);
+    weekId =
+      room && matchingRoomIds([room], d.schedule).length ? saved?.id || '' : '';
+    baseline = decorateWeek(d.schedule || [], saved?.pointNames);
     graphSelection = [graphDay];
     graphLayers = [];
     graphHistory = [];
     graphPoint = 0;
-    draft = d.schedule?.length === 7 ? structuredClone(d.schedule) : [];
+    draft = baseline.length === 7 ? structuredClone(baseline) : [];
     editingAddress = d.address;
     dirty = false;
   }
@@ -243,7 +246,7 @@
       const results = await plannerRequest('apply', {
         rooms: applyRooms,
         kind: 'schedule',
-        schedule: draft,
+        schedule: nativeWeek(draft),
       });
       const errors = results.filter((r) => r.error);
       notice = errors.length
@@ -299,10 +302,12 @@
     if (dayPreset) {
       graphDay = graphSelection[0];
       draft = draft.map((day, index) =>
-        graphSelection.includes(index) ? structuredClone(preset.periods) : day,
+        graphSelection.includes(index)
+          ? decorateWeek([preset.periods], preset.pointNames)[0]
+          : day,
       );
     } else {
-      draft = structuredClone(preset.schedule);
+      draft = decorateWeek(preset.schedule, preset.pointNames);
       weekId = preset.id;
       applyRooms = matchingRoomIds(roomViews, preset.schedule);
       graphDay = 2;
@@ -674,9 +679,11 @@
           </div>
         </div>
 
-        {#if currentRoom?.scheduleMixed}<div class="notice">
-            The Cube reports different valve programmes in this room. Applying
-            this room programme synchronises every valve.
+        {#if roomViews.some((room) => applyRooms.includes(room.id) && room.scheduleMixed)}<div
+            class="notice"
+          >
+            Some selected rooms report different valve programmes. Applying the
+            week synchronises every valve in those rooms.
           </div>{/if}
         <div class="planner-layout">
           <div>

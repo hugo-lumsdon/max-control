@@ -82,7 +82,7 @@ export function stepLayoutRoom(layout, rooms, id, delta) {
       .map((room) => room.id),
     index = peers.indexOf(id),
     next = peers[index + delta];
-  if (next == null) return layout;
+  if (index < 0 || next == null) return layout;
   const order = ordered.map((room) => room.id),
     a = order.indexOf(id),
     b = order.indexOf(next);

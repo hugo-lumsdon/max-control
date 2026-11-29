@@ -151,3 +151,67 @@ func TestLegacyWeeklyLibraryAddsDayTemplatesOnlyOnce(t *testing.T) {
 		t.Fatal("day examples duplicated", err)
 	}
 }
+
+func TestPointNamesAreScopedToDaysAndOwnedByPresets(t *testing.T) {
+	dir := t.TempDir()
+	client := cube.New("unused", dir, true)
+	p, _ := New(dir, client)
+	preset := p.Snapshot().Presets[0]
+	preset.ID = ""
+	preset.Name = "Named routine"
+	preset.PointNames = make([][]string, 7)
+	for day, periods := range preset.Schedule {
+		preset.PointNames[day] = make([]string, len(periods))
+		preset.PointNames[day][0] = "Morning" // Reuse across days is intentional.
+	}
+	saved, err := p.SavePreset(preset)
+	if err != nil {
+		t.Fatal(err)
+	}
+	preset.PointNames[0][0] = "Caller edit"
+	saved.PointNames[0][0] = "Return edit"
+	if p.Snapshot().Presets[6].PointNames[0][0] != "Morning" {
+		t.Fatal("label alias")
+	}
+	duplicate := p.Snapshot().Presets[6]
+	duplicate.PointNames[0][1] = "morning"
+	if _, err = p.SavePreset(duplicate); err == nil {
+		t.Fatal("duplicate name in one day accepted")
+	}
+	other := p.Snapshot().Presets[6]
+	other.ID = ""
+	other.Name = "Another routine"
+	if _, err = p.SavePreset(other); err != nil {
+		t.Fatal("names leaked across schedules", err)
+	}
+	imported := p.Snapshot()
+	if err = p.RestoreConfiguration(imported.Groups, imported.Presets, func() error { return nil }); err != nil {
+		t.Fatal(err)
+	}
+	imported.Presets[6].PointNames[0][0] = "Import edit"
+	imported.Presets[6].Schedule[0][0].Temperature = 28
+	if p.Snapshot().Presets[6].PointNames[0][0] != "Morning" || p.Snapshot().Presets[6].Schedule[0][0].Temperature == 28 {
+		t.Fatal("import alias")
+	}
+	reopened, err := New(dir, client)
+	if err != nil || reopened.Snapshot().Presets[6].PointNames[0][0] != "Morning" {
+		t.Fatal("names did not persist", err)
+	}
+}
+
+func TestPointNamesRejectInvalidShapes(t *testing.T) {
+	preset := defaultPresets()[3] // A day template has one row of labels.
+	preset.PointNames = [][]string{{"Morning"}}
+	if err := validatePreset(preset); err == nil {
+		t.Fatal("wrong label count accepted")
+	}
+	preset.PointNames = [][]string{make([]string, len(preset.Periods))}
+	preset.PointNames[0][0] = "Morning"
+	if err := validatePreset(preset); err != nil {
+		t.Fatal(err)
+	}
+	preset.PointNames = append(preset.PointNames, nil)
+	if err := validatePreset(preset); err == nil {
+		t.Fatal("extra label day accepted")
+	}
+}

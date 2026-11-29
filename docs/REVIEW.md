@@ -20,6 +20,10 @@ The application is a local replacement for the original MAX! Java software. Its 
 
 - Replaced automatic alphabet groups and the membership table with a named weekly selector and room checklist; day templates stay inside the day editor. Legacy libraries migrate once without changing heating. Named display floors and card ordering are shared with table view and remain browser preferences.
 
+## Latest review
+
+Reviewed native command validation/recovery, API isolation and imports, planner ownership, bounded history and the schedule/room UI. Fixed caller-owned room slices in saved groups/exceptions, import slice ownership, unknown-room keyboard ordering, the import bound for a full library of escaped point labels, and stale naming after deleting a loaded week. Point names stay in preset metadata; native packets and heating equality exclude them. Regression tests cover label scope, restart, copy ownership, undo and wire isolation.
+
 ## Remaining boundaries
 
 Cube observations can be cached; acceptance/readback cannot prove fresh radio delivery. Multi-command programme updates can partially succeed. Attempted commands are not replayed blindly after restart. Configuration restore uses atomic individual files with rollback on reported errors, rather than a crash-atomic multi-file transaction.

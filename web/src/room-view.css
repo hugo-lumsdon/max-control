@@ -769,3 +769,13 @@ main.rooms-page {
     width: min(330px, calc(100vw - 30px));
   }
 }
+
+.point-inspector .point-identity input {
+  width: 140px;
+  font-size: 11px;
+}
+.point-label .point-name-label {
+  fill: #303641;
+  font-size: 11px;
+  font-weight: 500;
+}

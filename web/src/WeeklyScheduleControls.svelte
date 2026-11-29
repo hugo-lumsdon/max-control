@@ -1,6 +1,7 @@
 <script>
+  import { nativeWeek, pointNames } from './schedule.js';
   import { request } from './api.js';
-  import { matchingRoomIds } from './programmes.js';
+  import { matchingRoomIds, programmeKey } from './programmes.js';
   export let presets = [],
     rooms = [],
     selectedId = '',
@@ -16,7 +17,15 @@
     notice = '',
     panel;
   $: selected = presets.find((item) => item.id === selectedId);
-  $: value = selected ? `week:${selected.id}` : sourceAddress;
+  $: source = rooms.find((room) => room.controller?.address === sourceAddress);
+  $: isCustomSource =
+    customRooms.some((room) => room.controller.address === sourceAddress) &&
+    programmeKey(source?.controller?.schedule) === programmeKey(schedule);
+  $: value = selected
+    ? `week:${selected.id}`
+    : isCustomSource
+      ? sourceAddress
+      : 'draft';
   // Unnamed hardware programmes remain accessible as Custom; they are never
   // turned into saved schedules or synthetic groups automatically.
   $: customRooms = rooms.filter(
@@ -36,7 +45,8 @@
           id: update ? selected.id : '',
           kind: 'week',
           name: name.trim(),
-          schedule: structuredClone(schedule),
+          schedule: nativeWeek(schedule),
+          pointNames: pointNames(schedule),
         },
       });
       await onReload();
@@ -71,12 +81,16 @@
   disabled={disabled || busy}
   onchange={(event) => {
     const next = event.target.value;
+    if (next === 'draft') return;
     const accepted = next.startsWith('week:')
       ? onLoad(presets.find((item) => item.id === next.slice(5)))
       : onSource(next);
     if (!accepted) event.target.value = value;
   }}
 >
+  {#if value === 'draft'}<option value="draft">
+      Custom · Current draft
+    </option>{/if}
   {#each presets as item}<option value={`week:${item.id}`}>
       {item.name}
     </option>{/each}

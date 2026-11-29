@@ -1,4 +1,5 @@
 <script>
+  import { nativeWeek, pointNames } from './schedule.js';
   import { request } from './api.js';
   // Templates replace only checked days in the draft. Hardware writes remain
   // the responsibility of the explicit weekly Apply action.
@@ -35,7 +36,8 @@
           id: update ? selected : '',
           name: name.trim(),
           kind,
-          periods: structuredClone(periods),
+          periods: nativeWeek([periods])[0],
+          pointNames: pointNames([periods]),
         },
       });
       selected = saved.id;

@@ -41,5 +41,6 @@ test('keyboard ordering swaps within a floor and rejects unknown dragged rooms',
     [3, 1],
   );
   assert.equal(moveLayoutRoom(base, rooms, 99, 1, 'down'), base);
+  assert.equal(stepLayoutRoom(base, rooms, 99, 1), base);
   assert.equal(moveLayoutRoom(base, rooms, 1, 1, 'down'), base);
 });

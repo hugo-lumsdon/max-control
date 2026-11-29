@@ -39,15 +39,19 @@ Use the **Groups** tab within Rooms to save reusable selections such as Downstai
 Choose **Schedules → Weekly schedule** and select a saved name, or a **Custom · Room** programme. The graph overlays the week; matching programmes share a colour, including the day tiles.
 
 - Click a day to edit it, or check several matching days. Click a coloured layer to select its matching days.
-- Drag a point or enter its exact start time and temperature below the graph. Arrow keys adjust a focused point; Shift changes time steps from five to thirty minutes.
+- Drag a point or enter its exact start time and temperature below the graph. Give it an optional name such as **Morning** in the same inspector. Arrow keys adjust a focused point; Shift changes time steps from five to thirty minutes.
 - Double-click the graph or choose **Add point** to split a period. **Remove point** joins it back.
 - For differing selected days, choose **Use programme from**, then **Replace …** before editing them together.
 - To make Wednesday match Monday, select Wednesday, choose Monday as the source, then **Replace Wed**.
 - **Undo** restores the previous edit. **Revert … edits** restores selected days from the last loaded programme.
 
+Point names are saved with day presets and named weeks, and included in configuration exports. Names must be unique within a day; reuse them on other days or in other schedules. They are app labels and never sent to the Cube.
+
 Each day supports thirteen periods, five-minute boundaries and 0.5°C increments between 5 and 30°C. Editing does not send commands. Select destination rooms, optionally using a saved group, then **Apply week to …**.
 
 ![Weekly editor](images/weekly-schedule.jpg)
+
+![Optional point name](images/point-names.jpg)
 
 Check **Activity** for queued, accepted and readback-confirmed results. Several writes may partially succeed. After an uncertain result, inspect the current Cube programme before retrying. Pre-write Cube snapshots are saved locally for diagnosis.
 

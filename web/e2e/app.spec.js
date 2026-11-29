@@ -716,6 +716,15 @@ test('presets load as drafts, save edits and survive reload without hardware wri
   await expect(pointTemperature(page)).toHaveValue('18');
   const config = await (await request.get(`${app.url}/api/backup`)).json();
   expect(config.presets.find((p) => p.name === 'My weekends')).toBeTruthy();
+  await page.getByText('Save…', { exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Delete saved week', exact: true })
+    .click();
+  await expect(page.getByLabel('Weekly schedule', { exact: true })).toHaveValue(
+    'draft',
+  );
+  await expect(pointTemperature(page)).toHaveValue('18');
+
   expect((await state(request, app)).operations).toHaveLength(0);
 });
 
@@ -1137,4 +1146,72 @@ test('named layout sections and manual order persist across cards and table', as
   ).toBeVisible();
   await expect(page.locator('.room-card')).toHaveCount(0);
   expect((await state(request, app)).operations).toHaveLength(0);
+});
+
+test('optional point names persist with weeks and days and stay out of hardware commands', async ({
+  page,
+  request,
+  app,
+}) => {
+  const name = page.getByRole('textbox', {
+    name: 'Point name (optional)',
+    exact: true,
+  });
+  await name.fill('Morning');
+  await name.press('Tab');
+  await expect(page.locator('.point-name-label')).toHaveText('Morning');
+  await page.getByRole('button', { name: 'Edit Tuesday only' }).click();
+  await name.fill('Morning'); // Same name on another day is allowed.
+  await name.press('Tab');
+  await page.getByText('Save…', { exact: true }).click();
+  await page
+    .getByLabel('Weekly schedule name', { exact: true })
+    .fill('Named points');
+  await page.getByRole('button', { name: 'Save as new…', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Weekly schedule saved.' }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(name).toHaveValue('Morning');
+  await page.getByRole('button', { name: 'Edit Tuesday only' }).click();
+  await expect(name).toHaveValue('Morning');
+  await page.getByRole('button', { name: 'Add point', exact: true }).click();
+  await expect(name).toHaveValue('');
+  await name.fill('Morning');
+  await name.press('Tab');
+  await expect(page.getByRole('alert')).toContainText('different point name');
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Tuesday only' }).click();
+  await expect(name).toHaveValue('Morning');
+  await page.getByText('Day presets', { exact: true }).click();
+  await page
+    .getByLabel('Day preset name', { exact: true })
+    .fill('Named morning');
+  await page
+    .getByRole('button', { name: 'Save day preset', exact: true })
+    .click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Day preset saved.' }),
+  ).toBeVisible();
+  const library = (await (await request.get(`${app.url}/api/planner`)).json())
+    .presets;
+  expect(library.find((p) => p.name === 'Named morning').pointNames[0][0]).toBe(
+    'Morning',
+  );
+  await page.getByText('Day presets', { exact: true }).click();
+  let payload;
+  await page.route('**/api/apply', async (route) => {
+    payload = route.request().postDataJSON();
+    await route.continue();
+  });
+  await page.getByRole('button', { name: /^Apply week to/ }).click();
+  await expect.poll(() => payload).toBeTruthy();
+  expect(payload.schedule.flat().every((point) => !('name' in point))).toBe(
+    true,
+  );
+  expect(
+    (await state(request, app)).devices[0].schedule
+      .flat()
+      .every((point) => !('name' in point)),
+  ).toBe(true);
 });

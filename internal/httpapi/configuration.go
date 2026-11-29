@@ -20,7 +20,7 @@ func registerConfiguration(mux *http.ServeMux, c *cube.Client, plan *planner.Pla
 	})
 	mux.HandleFunc("POST /api/backup", func(w http.ResponseWriter, r *http.Request) {
 		var config configuration
-		if err := decodeLimit(w, r, &config, 1024*1024); err != nil {
+		if err := decodeLimit(w, r, &config, 8*1024*1024); err != nil {
 			http.Error(w, err.Error(), 400)
 			return
 		}
