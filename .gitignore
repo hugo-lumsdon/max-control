@@ -1,0 +1,16 @@
+# Build output and dependencies
+/bin/
+/release/
+/web/dist/
+/web/node_modules/
+# Private runtime data must never be committed.
+/max-data/
+/settings.json
+/planner.json
+/operations.json
+/logs/
+/backups/
+*.log
+*.tmp
+.DS_Store
+Thumbs.db

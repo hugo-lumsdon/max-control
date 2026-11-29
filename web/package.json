@@ -1,0 +1,29 @@
+{
+  "name": "max-control",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node --test src/*.test.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "svelte-check --fail-on-warnings"
+  },
+  "dependencies": {
+    "svelte": "^5.0.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.0.0",
+    "prettier": "^3.10.1",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte-check": "^4.7.8",
+    "typescript": "^6.0.3",
+    "vite": "^6.0.0"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.19.0"
+  }
+}

@@ -1,0 +1,38 @@
+name: Publish release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: stable
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Validate source
+        run: |
+          npm ci --prefix web
+          npm run check --prefix web
+          npm test --prefix web
+          npm run format:check --prefix web
+          npm run build --prefix web
+          go test -race ./...
+          go vet ./...
+      - name: Build standalone executables
+        env:
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: ./build.sh --all --skip-web --version "$RELEASE_VERSION"
+      - name: Publish executables and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_VERSION: ${{ github.ref_name }}
+        run: |
+          gh release create "$RELEASE_VERSION" release/* --verify-tag --generate-notes --title "MAX Control $RELEASE_VERSION"

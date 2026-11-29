@@ -1,0 +1,75 @@
+// A Cube room is the control boundary. Members are hardware observations, not
+// separate schedule destinations; room radio commands are broadcast together.
+export function buildRooms(rooms, devices) {
+  return rooms.map((room) => {
+    const members = devices.filter(
+      (device) =>
+        device.roomId === room.id && device.type >= 1 && device.type <= 3,
+    );
+    const controller =
+      members.find((device) => device.type === 3) || members[0];
+    const valid = members.filter((device) => device.valid);
+    const wall = valid.find(
+      (device) => device.type === 3 && device.actual != null,
+    );
+    const readings = valid.filter((device) => device.actual != null);
+    const targets = [
+      ...new Set(
+        valid
+          .filter((device) => device.target != null)
+          .map((device) => device.target),
+      ),
+    ];
+    const modes = [
+      ...new Set(valid.map((device) => device.mode).filter(Boolean)),
+    ];
+    return {
+      ...room,
+      members,
+      controller,
+      actual:
+        wall?.actual ??
+        (readings.length
+          ? readings.reduce((sum, device) => sum + device.actual, 0) /
+            readings.length
+          : null),
+      measurement: wall
+        ? 'Wall thermostat'
+        : readings.length > 1
+          ? `Average of ${readings.length} valve readings`
+          : readings.length
+            ? members.filter((device) => device.type !== 3).length > 1
+              ? `1 of ${members.filter((device) => device.type !== 3).length} valve temperatures available`
+              : 'Cached thermostat reading'
+            : 'No measurement reported',
+      target: targets.length === 1 ? targets[0] : null,
+      mode: modes.length === 1 ? modes[0] : '',
+      targetMixed: targets.length > 1 || modes.length > 1,
+      scheduleMixed: members.some(
+        (device) =>
+          JSON.stringify(device.schedule) !==
+          JSON.stringify(controller?.schedule),
+      ),
+      valves: members.filter((device) => device.type !== 3).length,
+      reported: valid.length,
+    };
+  });
+}
+export function roomControlDevice(room) {
+  return room?.controller
+    ? {
+        ...room.controller,
+        valid: room.reported > 0,
+        target: room.target,
+        mode: room.mode,
+      }
+    : undefined;
+}
+
+export function controlsForRoom(snapshot, address) {
+  return roomControlDevice(
+    buildRooms(snapshot.rooms, snapshot.devices).find((room) =>
+      room.members.some((member) => member.address === address),
+    ),
+  );
+}

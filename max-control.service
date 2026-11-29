@@ -1,0 +1,16 @@
+# Optional Linux user service; the application works without installation.
+# Copy the executable to ~/.local/bin/max-control before using this example.
+[Unit]
+Description=MAX Control
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/max-control
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

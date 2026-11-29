@@ -1,0 +1,14 @@
+.git
+web/node_modules
+web/dist
+bin
+release
+max-data
+logs
+backups
+*.log
+*.tmp
+
+settings.json
+planner.json
+operations.json

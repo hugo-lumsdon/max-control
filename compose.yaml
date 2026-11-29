@@ -1,0 +1,14 @@
+services:
+  max-control:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      MAX_CUBE: "${MAX_CUBE:-}"
+      MAX_LISTEN: "0.0.0.0:8080"
+      MAX_DATA: /data
+    volumes:
+      - max-control-data:/data
+    restart: unless-stopped
+volumes:
+  max-control-data:
