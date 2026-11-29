@@ -99,7 +99,7 @@ Exports are for inspection; automatic backup restoration is not implemented.
 
 ## Build
 
-Builders need **Go 1.24 or newer** and **Node 20.19+ with npm** (Node 22 recommended). Use a current supported Go toolchain for distributed releases. End users need neither tool.
+Builders need **Go 1.24 or newer** and **Node 22.12+ or Node 24+ with npm** (Node 26 LTS recommended; CI and Docker use Node 26). Use a current supported Go toolchain for distributed releases. End users need neither tool.
 
 ```sh
 ./build.sh                         # current operating system/architecture
@@ -143,7 +143,7 @@ The default HTTP listener is loopback. There is no account system or TLS. For ac
 
 Supported: original-firmware MAX! room control, native weekly programmes, native Holiday overrides and diagnostics. Pairing/unpairing, hardware DHCP/static writes, advanced valve calibration, temperature history and automatic backup restoration remain outside this version. Cached Cube readback does not independently prove radio delivery or Holiday expiry.
 
-See [contributing](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md), [review](docs/REVIEW.md) and [security](SECURITY.md).
+See [dependency compatibility](docs/DEPENDENCIES.md), [contributing](CONTRIBUTING.md), [architecture](docs/ARCHITECTURE.md), [review](docs/REVIEW.md) and [security](SECURITY.md).
 
 ## Licence and acknowledgements
 
