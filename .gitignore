@@ -14,3 +14,7 @@
 *.tmp
 .DS_Store
 Thumbs.db
+/web/playwright-report/
+/web/test-results/
+
+/coverage.out
