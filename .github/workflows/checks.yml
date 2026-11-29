@@ -30,6 +30,7 @@ jobs:
       - run: npm run build
         working-directory: web
       - run: go test -race -coverprofile=coverage.out ./...
+        shell: bash
       - run: go vet ./...
       - name: Check Go formatting
         shell: bash
