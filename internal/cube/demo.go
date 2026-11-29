@@ -19,6 +19,9 @@ func (c *Client) seed() {
 			days[j] = []Period{{360, 16}, {540, 21}, {1020, 17}, {1320, 21}, {1440, 16}}
 		}
 		d := &Device{Address: a, Name: "Radiator thermostat", Serial: "SIMULATOR", Type: 1, RoomID: i + 1, Target: &target, Actual: &actual, Valve: &valve, Valid: true, Mode: "auto", Schedule: days, Comfort: 21, Eco: 16, Updated: time.Now().Format(time.RFC3339)}
+		minutes := 5
+		d.BoostMinutes = &minutes
+		d.ValveConfig = []byte{0x30, 0x0c, 0xff, 0}
 		d.ReportStatus = "Simulated reading"
 		d.TemperatureReported = true
 		d.ActualUpdated = d.Updated
@@ -46,6 +49,12 @@ func (c *Client) seed() {
 	c.log("INFO", "poll", fmt.Sprintf("Read %d rooms, %d devices (%d valid). Radio allowance used: %d%%", len(c.state.Rooms), len(c.devices), valid, c.state.Duty), "", "")
 }
 
+type demoBoost struct {
+	Until  time.Time
+	Mode   string
+	Target float64
+}
+
 func (c *Client) expireDemo(now time.Time) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -57,6 +66,17 @@ func (c *Client) expireDemo(now time.Time) {
 	c.state.CubeTime = now.In(zone).Format("2006-01-02T15:04")
 	c.state.CubeTimeReadAt = now.Format(time.RFC3339)
 	c.state.LastSync = now.Format(time.RFC3339)
+	for address, boost := range c.demoBoosts {
+		if now.Before(boost.Until) {
+			continue
+		}
+		if d := c.devices[address]; d != nil && d.Mode == "boost" {
+			d.Mode = boost.Mode
+			value := boost.Target
+			d.Target = &value
+		}
+		delete(c.demoBoosts, address)
+	}
 	for room, end := range c.demoEnds {
 		if now.Before(end) {
 			continue

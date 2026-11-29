@@ -24,6 +24,8 @@ type Room struct {
 // Device separates current Cube validity from explicitly retained last-known values.
 // Updated is a Cube receipt time, not evidence of a fresh RF transmission.
 type Device struct {
+	BoostMinutes        *int       `json:"boostMinutes,omitempty"`
+	ValveConfig         []byte     `json:"-"`
 	LastKnownActual     *float64   `json:"lastKnownActual"`
 	LastKnownTarget     *float64   `json:"lastKnownTarget"`
 	LastKnownValve      *int       `json:"lastKnownValve"`
@@ -141,6 +143,14 @@ func Configuration(d *Device, b []byte) error {
 	}
 	if len(b) < 211 {
 		return fmt.Errorf("short thermostat configuration")
+	}
+	if d.Type == 1 || d.Type == 2 {
+		d.ValveConfig = append([]byte(nil), b[25:29]...)
+		minutes := int(b[25]>>5) * 5
+		if minutes == 35 {
+			minutes = 60
+		}
+		d.BoostMinutes = &minutes
 	}
 	d.Comfort = float64(b[18]) / 2
 	d.Eco = float64(b[19]) / 2

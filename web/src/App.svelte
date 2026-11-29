@@ -10,6 +10,12 @@
   import Exceptions from './Exceptions.svelte';
   import RoomGroups from './RoomGroups.svelte';
   import RoomCard from './RoomCard.svelte';
+  import RoomTable from './RoomTable.svelte';
+  import { readRoomView, saveRoomView } from './room-view.js';
+  let roomView = readRoomView();
+  // Unsent room edits survive presentation changes, but are never stored on disk.
+  const roomDrafts = new Map();
+  $: saveRoomView(roomView);
   import { buildRooms } from './rooms.js';
   import { request } from './api.js';
   import Icon from './Icon.svelte';
@@ -337,7 +343,7 @@
       </div>
     </div>
   </aside>
-  <main>
+  <main class:rooms-page={page === 'overview' && roomTab === 'rooms'}>
     <div class="status-bar"><CubeClock {state} {age} /></div>
     {#if state.demo}<div class="banner">
         SIMULATOR · Changes stay in this demo. No heating hardware is connected.
@@ -442,6 +448,16 @@
                     </option>{/each}
                 </select>
               </label>
+              <label>
+                View<select
+                  aria-label="Room display"
+                  bind:value={roomView.mode}
+                >
+                  <option value="cards">Cards</option><option value="table">
+                    Table
+                  </option>
+                </select>
+              </label>
               <input
                 type="search"
                 aria-label="Search rooms"
@@ -449,14 +465,30 @@
                 bind:value={roomSearch}
               />
             </div>
-            <div class="room-grid">
-              {#each visibleRooms as room (room.id)}<RoomCard
-                  {room}
+            <div class="room-presentation">
+              {#if roomView.mode === 'table'}
+                <RoomTable
+                  operations={state.operations}
+                  drafts={roomDrafts}
+                  rooms={visibleRooms}
                   connected={state.connected && !pairingActive}
                   onReload={refresh}
                   onLogs={showDeviceLogs}
-                  onProgramme={() => openProgramme(room)}
-                />{/each}
+                  onProgramme={openProgramme}
+                />
+              {:else}
+                <div class="room-grid">
+                  {#each visibleRooms as room (room.id)}<RoomCard
+                      operations={state.operations}
+                      drafts={roomDrafts}
+                      {room}
+                      connected={state.connected && !pairingActive}
+                      onReload={refresh}
+                      onLogs={showDeviceLogs}
+                      onProgramme={() => openProgramme(room)}
+                    />{/each}
+                </div>
+              {/if}
             </div>
             {#if state.rooms.length && !visibleRooms.length}<p class="empty">
                 No rooms match this filter.

@@ -2,35 +2,71 @@
   import { request } from './api.js';
   import { roomControlDevice } from './rooms.js';
   import { roomControls, syncControls, controlRequest } from './controls.js';
+  import { tabKeydown } from './tabs.js';
   import Icon from './Icon.svelte';
-  import RoomDevices from './RoomDevices.svelte';
-  // Each card owns its unsent edits; polling cannot silently overwrite them.
+  import ModeToggle from './ModeToggle.svelte';
+  import RoomValve from './RoomValve.svelte';
+  import BoostTimer from './BoostTimer.svelte';
   export let room,
-    connected = false;
-  export let onReload = async () => {};
-  export let onLogs = () => {};
-  export let onProgramme = () => {};
-  let controls = roomControls(
-      roomControlDevice(room) || { address: '', valid: false },
-    ),
+    connected = false,
+    operations = [],
+    drafts = new Map();
+  export let onReload = async () => {},
+    onLogs = () => {},
+    onProgramme = () => {};
+  // Drafts belong to a room, not to its current presentation or controller.
+  let controls =
+      drafts.get(room.id) ||
+      roomControls(roomControlDevice(room) || { address: '', valid: false }),
     busy = false,
-    notice = '';
+    notice = '',
+    tab = 'control';
   $: device = roomControlDevice(room);
-  // The room is stable even when a newly paired wall thermostat becomes its controller.
   $: if (device)
     controls = syncControls({ ...controls, address: device.address }, device);
+  $: drafts.set(room.id, controls);
+  $: edited = controls.tempEdited || controls.modeEdited;
+  $: warning = [
+    room.members.some((unit) => unit.batteryLow) ? 'Low battery' : '',
+    room.members.some((unit) => unit.linkError || unit.deviceError)
+      ? 'Device warning'
+      : '',
+    room.targetMixed || room.scheduleMixed ? 'Settings differ' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  $: valve =
+    room.members.find((unit) => unit.address === tab) || room.members[0];
   const temperature = (value) =>
     value == null ? '—' : Number(value).toFixed(1);
-  async function apply(resume = false) {
+  async function apply(boost = false) {
     busy = true;
     notice = '';
     try {
       await request(`devices/${device.address}`, {
         method: 'POST',
-        body: resume ? { kind: 'resume' } : controlRequest(controls),
+        body: boost
+          ? { kind: 'mode', mode: 'boost' }
+          : controlRequest(controls),
       });
       controls = roomControls(device);
-      notice = 'Queued · see Activity for confirmation.';
+      notice = 'Queued · see Activity';
+      await onReload();
+    } catch (error) {
+      notice = error.message;
+    } finally {
+      busy = false;
+    }
+  }
+  async function resume() {
+    busy = true;
+    notice = '';
+    try {
+      await request(`devices/${device.address}`, {
+        method: 'POST',
+        body: { kind: 'resume' },
+      });
+      controls = roomControls(device);
       await onReload();
     } catch (error) {
       notice = error.message;
@@ -42,9 +78,8 @@
 
 <section class="room-card compact-room" aria-label={room.name}>
   <div class="room-title">
-    <h2>{room.name}</h2>
-    <span>{room.valves} valve{room.valves === 1 ? '' : 's'}</span>
-    <button
+    <h2 title={room.name}>{room.name}</h2>
+    <span>{room.valves} valve{room.valves === 1 ? '' : 's'}</span><button
       class="room-programme"
       aria-label={`Edit ${room.name} programme`}
       title="Edit programme"
@@ -54,109 +89,157 @@
       <Icon name="schedule" size={16} />
     </button>
   </div>
-  <div class="room-reading">
-    <strong>{temperature(room.actual)}<small>°C</small></strong>
-    <div>
-      {#if room.actual == null || room.valves > 1 || room.controller?.type === 3}<span>
-          {room.measurement}
-        </span>{/if}
-      {#if controls.tempEdited || controls.modeEdited}<b>
-          {room.targetMixed
-            ? 'Targets differ'
-            : room.target == null
-              ? 'Target unavailable'
-              : `Reported ${temperature(room.target)}° · ${room.mode}`}
-        </b>{/if}
-    </div>
-  </div>
-  {#if room.targetMixed || room.scheduleMixed}<p class="selection-notice">
-      Valve settings differ. Changes apply to the whole room.
-    </p>{/if}
-  {#if room.members.some((unit) => unit.batteryLow || unit.linkError || unit.deviceError)}<p
-      class="room-warning"
-    >
-      {room.members.some((unit) => unit.batteryLow)
-        ? 'Low battery · check valve details'
-        : 'Device warning · check valve details'}
-    </p>{/if}
-  {#if device}<div class="room-quick-controls" aria-label="Room control">
-      <label>
-        Target °C<input
-          type="number"
-          aria-label="Target temperature"
-          min="5"
-          max="30"
-          step="0.5"
-          value={controls.temperature ?? ''}
-          disabled={busy || !device.valid}
-          oninput={(event) =>
-            (controls = {
-              ...controls,
-              temperature:
-                event.target.value === '' ? null : Number(event.target.value),
-              tempEdited: true,
-            })}
-        />
-      </label>
-      <label>
-        Heating mode<select
-          aria-label="Heating mode"
-          disabled={busy || !device.valid}
-          value={controls.mode}
-          onchange={(event) =>
-            (controls = {
-              ...controls,
-              mode: event.target.value,
-              modeEdited: true,
-            })}
-        >
-          <option value="auto">
-            {device.valid ? 'Auto' : 'Unavailable'}
-          </option><option value="manual"> Manual </option><option
-            value="boost"
+  <div class="room-card-content">
+    {#if tab === 'control'}<div
+        class="room-control-panel"
+        role="tabpanel"
+        tabindex="0"
+        id={`room-${room.id}-control`}
+        aria-labelledby={`room-${room.id}-control-tab`}
+      >
+        <div class="room-reading">
+          <strong>{temperature(room.actual)}<small>°C</small></strong>
+          <div class="room-health">
+            <span title={room.measurement}>
+              {room.actual == null || room.valves > 1 ? room.measurement : ''}
+            </span><span class="card-warning" title={warning}>{warning}</span>
+          </div>
+        </div>
+        {#if device}<form
+            class="room-quick-controls"
+            onsubmit={(event) => {
+              event.preventDefault();
+              if (
+                edited &&
+                connected &&
+                device.valid &&
+                !busy &&
+                !controls.conflict
+              )
+                apply();
+            }}
           >
-            Boost
-          </option>
-        </select>
-      </label>
-      <button
-        class="primary"
-        disabled={busy ||
-          !connected ||
-          !device.valid ||
-          controls.conflict ||
-          (!controls.tempEdited && !controls.modeEdited)}
-        onclick={() => apply()}
+            <label class="target-label">
+              Target
+              <div class="temperature-input">
+                <input
+                  type="number"
+                  aria-label="Target temperature"
+                  min="5"
+                  max="30"
+                  step="0.5"
+                  value={controls.temperature ?? ''}
+                  disabled={busy || !device.valid}
+                  oninput={(event) =>
+                    (controls = {
+                      ...controls,
+                      temperature:
+                        event.target.value === ''
+                          ? null
+                          : Number(event.target.value),
+                      tempEdited: true,
+                    })}
+                /><span>°C</span>
+              </div>
+            </label>
+            <div class="mode-field">
+              <span>Mode</span><ModeToggle
+                value={device.valid ? controls.mode : ''}
+                disabled={busy || !device.valid}
+                onChange={(mode) =>
+                  (controls = { ...controls, mode, modeEdited: true })}
+              />
+            </div>
+            <div class="room-set-slot">
+              {#if edited}<button
+                  class="primary"
+                  type="submit"
+                  disabled={busy ||
+                    !connected ||
+                    !device.valid ||
+                    controls.conflict}
+                >
+                  Set
+                </button>{/if}
+            </div>
+          </form>
+          <div class="room-boost">
+            <button
+              class="secondary"
+              disabled={busy ||
+                !connected ||
+                !device.valid ||
+                room.mode === 'boost' ||
+                edited}
+              onclick={() => apply(true)}
+            >
+              Boost
+            </button>
+            {#if ['manual', 'boost', 'holiday'].includes(room.mode)}<button
+                class="text-button"
+                disabled={busy || !connected}
+                onclick={resume}
+              >
+                Resume programme now
+              </button>{:else}<span>Temporary boost</span>{/if}
+            {#each room.members.filter((unit) => unit.type <= 2 && unit.valid && unit.mode === 'boost') as unit}<BoostTimer
+                {unit}
+                {operations}
+              />{/each}
+          </div>{/if}
+        <div class="room-action-status">
+          {#if controls.conflict}<button
+              class="text-button"
+              title="The Cube target or mode changed while you were editing."
+              onclick={() => (controls = roomControls(device))}
+            >
+              Use latest values
+            </button>{:else if notice}<span role="status" title={notice}>
+              {notice}
+            </span>{:else if edited}<span>
+              Reported {temperature(room.target)}°C · {room.mode ||
+                'Unavailable'}
+            </span>{:else if !device?.valid}<span>
+              Control unavailable · check device details
+            </span>{/if}
+        </div>
+      </div>{:else if valve}<div
+        role="tabpanel"
+        tabindex="0"
+        id={`room-${room.id}-${valve.address}`}
+        aria-labelledby={`room-${room.id}-${valve.address}-tab`}
       >
-        {controls.modeEdited && controls.mode === 'auto' && !controls.tempEdited
-          ? 'Resume'
-          : 'Apply'}
-      </button>
-    </div>
-  {/if}
-  {#if controls.conflict}<div class="notice" role="alert">
-      The Cube target or mode changed while you were editing. <button
-        class="text-button"
-        onclick={() => (controls = roomControls(device))}
-      >
-        Use latest values
-      </button>
-    </div>{/if}
-  {#if notice}<p class="notice" role="status">{notice}</p>{/if}
-  <details class="valve-details">
-    <summary>
-      Valve details · {room.reported}/{room.members.length} valid Cube records
-    </summary><RoomDevices members={room.members} showLogs={onLogs} />
-  </details>
-  {#if ['manual', 'boost', 'holiday'].includes(room.mode) && !(controls.modeEdited && controls.mode === 'auto' && !controls.tempEdited)}<div
-      class="room-card-bottom"
+        <RoomValve unit={valve} {operations} {onLogs} />
+      </div>{/if}
+  </div>
+  <div
+    class="room-card-tabs"
+    role="tablist"
+    tabindex="-1"
+    onkeydown={tabKeydown}
+    aria-label={`${room.name} details`}
+  >
+    <button
+      role="tab"
+      id={`room-${room.id}-control-tab`}
+      aria-controls={`room-${room.id}-control`}
+      aria-selected={tab === 'control'}
+      onclick={() => (tab = 'control')}
     >
-      <button
-        class="text-button"
-        disabled={busy || !connected}
-        onclick={() => apply(true)}
+      Control
+    </button>
+    {#each room.members as unit, index}<button
+        role="tab"
+        id={`room-${room.id}-${unit.address}-tab`}
+        aria-controls={`room-${room.id}-${unit.address}`}
+        aria-selected={tab === unit.address}
+        onclick={() => (tab = unit.address)}
       >
-        Resume programme now
-      </button>
-    </div>{/if}
+        {room.members.length === 1
+          ? 'Valve details'
+          : unit.type === 3
+            ? 'Wall thermostat'
+            : `Valve ${index + 1}`}
+      </button>{/each}
+  </div>
 </section>

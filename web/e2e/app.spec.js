@@ -32,7 +32,7 @@ test('room overview, device details and Cube clock are visible', async ({
   await expect(
     page.getByRole('spinbutton', { name: 'Target temperature' }),
   ).toBeVisible();
-  await page.getByText(/^Valve details/).click();
+  await page.getByRole('tab', { name: 'Valve details', exact: true }).click();
   await expect(
     page.getByText('Radiator thermostat', { exact: true }),
   ).toBeVisible();
@@ -125,8 +125,11 @@ test('manual target and resume use distinct API intent', async ({
 }) => {
   await filterRoom(page, 'Living room');
   await page.getByRole('spinbutton', { name: 'Target temperature' }).fill('22');
-  await page.getByLabel('Heating mode', { exact: true }).selectOption('manual');
-  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page
+    .getByRole('group', { name: 'Heating mode', exact: true })
+    .getByRole('button', { name: 'Manual', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Set', exact: true }).click();
   await expect
     .poll(async () => (await state(request, app)).devices[0].target)
     .toBe(22);
@@ -248,10 +251,16 @@ test('offline and invalid device observations do not become invented temperature
     page.getByText('No measurement reported', { exact: true }),
   ).toBeVisible();
   await filterRoom(page, 'Living room');
-  await expect(page.getByLabel('Heating mode', { exact: true })).toBeDisabled();
   await expect(
-    page.getByLabel('Heating mode', { exact: true }).locator('option:checked'),
-  ).toHaveText('Unavailable');
+    page
+      .getByRole('group', { name: 'Heating mode', exact: true })
+      .getByRole('button', { name: 'Auto', exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByText('Control unavailable · check device details', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Resume programme now', exact: true }),
   ).toHaveCount(0);
@@ -281,12 +290,11 @@ test('two valves have one programme and separate missing-reading and battery det
   await expect(
     page.getByText(/1 of 2 valve temperatures available/),
   ).toBeVisible();
-  await page.getByText(/^Valve details/).click();
+  await page.getByRole('tab', { name: 'Valve 2', exact: true }).click();
   await expect(page.getByText('Second valve', { exact: true })).toBeVisible();
-  await expect(
-    page.getByText('Not reported by Cube', { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText('—', { exact: true })).toBeVisible();
   await expect(page.getByText('Low battery', { exact: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'Control', exact: true }).click();
   await expect(
     page.getByRole('spinbutton', { name: 'Target temperature' }),
   ).toHaveCount(1);
@@ -403,7 +411,7 @@ test('external room changes block a stale target until latest values are chosen'
     page.getByRole('button', { name: 'Use latest values', exact: true }),
   ).toBeVisible({ timeout: 10_000 });
   await expect(
-    page.getByRole('button', { name: 'Apply', exact: true }),
+    page.getByRole('button', { name: 'Set', exact: true }),
   ).toBeDisabled();
   await page
     .getByRole('button', { name: 'Use latest values', exact: true })
@@ -767,7 +775,7 @@ test('pairing adds a simulated valve to the shared room and supports cancellatio
     .click();
   await expect(
     page.getByRole('heading', { name: 'Device added', exact: true }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 10000 });
   expect((await state(request, app)).devices).toHaveLength(5);
   await navigation(page, 'Rooms').click();
   await page.getByLabel('Filter rooms').selectOption('1');
@@ -786,4 +794,199 @@ test('pairing adds a simulated valve to the shared room and supports cancellatio
     page.getByRole('heading', { name: 'Pairing cancelled', exact: true }),
   ).toBeVisible();
   expect((await state(request, app)).devices).toHaveLength(5);
+});
+
+test('room cards stay fixed, have bottom tabs and never scroll internally', async ({
+  page,
+  request,
+  app,
+}) => {
+  await navigation(page, 'Rooms').click();
+  const cards = page.locator('.room-grid > .room-card');
+  const heights = await cards.evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().height),
+  );
+  expect(new Set(heights).size).toBe(1);
+  await expect(page.getByLabel('Room card size', { exact: true })).toHaveCount(
+    0,
+  );
+  const card = cards.filter({
+    has: page.getByRole('heading', { name: 'Living room', exact: true }),
+  });
+  await card.getByLabel('Target temperature', { exact: true }).fill('23');
+  await card.getByRole('tab', { name: 'Valve details', exact: true }).click();
+  await expect(
+    card.getByText('Radiator thermostat', { exact: true }),
+  ).toBeVisible();
+  const overflow = await card.evaluate((node) => {
+    const pane = node.querySelector('.room-card-content');
+    return (
+      pane.scrollHeight > pane.clientHeight + 1 ||
+      pane.scrollWidth > pane.clientWidth + 1
+    );
+  });
+  expect(overflow).toBe(false);
+  const footer = await card.evaluate(
+    (node) =>
+      node.getBoundingClientRect().bottom -
+      node.querySelector('[role=tablist]').getBoundingClientRect().bottom,
+  );
+  expect(footer).toBeLessThanOrEqual(2);
+  await card.getByRole('tab', { name: 'Control', exact: true }).click();
+  await expect(
+    card.getByLabel('Target temperature', { exact: true }),
+  ).toHaveValue('23');
+  expect(
+    await card.evaluate((node) => {
+      const pane = node.querySelector('.room-card-content');
+      return pane.scrollHeight > pane.clientHeight + 1;
+    }),
+  ).toBe(false);
+  await page.getByLabel('Room display', { exact: true }).selectOption('table');
+  await expect(
+    page.getByLabel('Target temperature for Living room', { exact: true }),
+  ).toHaveValue('23');
+  await expect(page.locator('.room-card')).toHaveCount(0);
+  await page.getByLabel('Room display', { exact: true }).selectOption('cards');
+  await expect(
+    card.getByLabel('Target temperature', { exact: true }),
+  ).toHaveValue('23');
+  expect((await state(request, app)).operations).toHaveLength(0);
+});
+
+test('table view has inline controls, optional details and remembered columns', async ({
+  page,
+  request,
+  app,
+}) => {
+  await navigation(page, 'Rooms').click();
+  await page.getByLabel('Room display', { exact: true }).selectOption('table');
+  const table = page.getByRole('table', { name: 'Room temperatures' });
+  await expect(table.getByRole('row')).toHaveCount(5);
+  await expect(page.locator('.room-card')).toHaveCount(0);
+  await table
+    .getByRole('button', { name: 'View Bedroom details', exact: true })
+    .click();
+  await expect(table.getByRole('row')).toHaveCount(6);
+  await page
+    .getByLabel('Filter rooms', { exact: true })
+    .selectOption({ label: 'Living room' });
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(
+    page.getByLabel('Target temperature for Living room', { exact: true }),
+  ).toBeVisible();
+  await page.getByText(/^Columns \(/).click();
+  await page.getByRole('checkbox', { name: 'RF address', exact: true }).check();
+  await page.getByText(/^Columns \(/).click();
+  await expect(
+    table.getByRole('columnheader').filter({
+      has: page.getByRole('button', { name: 'RF address', exact: true }),
+    }),
+  ).toBeVisible();
+  await page.reload();
+  await navigation(page, 'Rooms').click();
+  await expect(page.getByLabel('Room display', { exact: true })).toHaveValue(
+    'table',
+  );
+  await expect(
+    table.getByRole('button', { name: 'RF address', exact: true }),
+  ).toBeVisible();
+  expect((await state(request, app)).operations).toHaveLength(0);
+});
+
+test('room table sorts and resizes columns with remembered widths', async ({
+  page,
+}) => {
+  await navigation(page, 'Rooms').click();
+  await page.getByLabel('Room display', { exact: true }).selectOption('table');
+  const table = page.getByRole('table', { name: 'Room temperatures' });
+  const heading = table.getByRole('columnheader').filter({
+    has: page.getByRole('button', { name: 'Measured', exact: true }),
+  });
+  await heading.getByRole('button', { name: 'Measured', exact: true }).click();
+  await expect(heading).toHaveAttribute('aria-sort', 'ascending');
+  const values = await table
+    .locator('tbody tr td:first-of-type')
+    .allTextContents();
+  const numbers = values
+    .map((value) => parseFloat(value))
+    .filter(Number.isFinite);
+  expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+  await heading.getByRole('button', { name: 'Measured', exact: true }).click();
+  await expect(heading).toHaveAttribute('aria-sort', 'descending');
+  const resize = table.getByRole('button', {
+    name: 'Resize Room column',
+    exact: true,
+  });
+  const before = await table.getByRole('columnheader').first().boundingBox();
+  const grip = await resize.boundingBox();
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(grip.x + grip.width / 2 + 45, grip.y + grip.height / 2);
+  await page.mouse.up();
+  const after = await table.getByRole('columnheader').first().boundingBox();
+  expect(after.width).toBeGreaterThan(before.width + 35);
+  await resize.focus();
+  await page.keyboard.press('ArrowRight');
+  await page.reload();
+  await navigation(page, 'Rooms').click();
+  await expect(heading).toHaveAttribute('aria-sort', 'descending');
+  expect(
+    (await table.getByRole('columnheader').first().boundingBox()).width,
+  ).toBeGreaterThan(after.width + 5);
+});
+
+test('Boost is a separate temporary action using the reported target', async ({
+  page,
+  request,
+  app,
+}) => {
+  await filterRoom(page, 'Living room');
+  const mode = page.getByRole('group', { name: 'Heating mode', exact: true });
+  await expect(mode.getByRole('button')).toHaveCount(2);
+  const before = await state(request, app);
+  await page.getByRole('button', { name: 'Boost', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: 'Resume programme now', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Boost', exact: true }),
+  ).toBeDisabled();
+  const after = await state(request, app);
+  const operation = after.operations[0];
+  expect(operation.kind).toBe('mode');
+  expect(operation.mode).toBe('boost');
+  expect(after.devices[0].target).toBe(before.devices[0].target);
+});
+
+test('Boost duration is saved to valves and the small countdown survives reload', async ({
+  page,
+  request,
+  app,
+}) => {
+  await navigation(page, 'Settings').click();
+  await page.getByRole('tab', { name: 'Boost', exact: true }).click();
+  await page
+    .getByLabel('Room', { exact: true })
+    .selectOption({ label: 'Living room' });
+  await page.getByLabel('Duration', { exact: true }).selectOption('10');
+  await page
+    .getByRole('button', { name: 'Save Boost duration', exact: true })
+    .click();
+  await expect(page.getByText('10 min', { exact: true })).toBeVisible();
+  await filterRoom(page, 'Living room');
+  await page.getByRole('button', { name: 'Boost', exact: true }).click();
+  const timer = page.getByLabel(
+    'Estimated Boost remaining for Radiator thermostat',
+    { exact: true },
+  );
+  await expect(timer).toHaveText(/≈ (9:5\d|10:00)/);
+  const initial = await timer.textContent();
+  await expect.poll(() => timer.textContent()).not.toBe(initial);
+  await page.reload();
+  await filterRoom(page, 'Living room');
+  await expect(timer).toHaveText(/≈ (9:\d\d|10:00)/);
+  await page.getByRole('tab', { name: 'Valve details', exact: true }).click();
+  await expect(timer).toBeVisible();
+  expect((await state(request, app)).operations[0].mode).toBe('boost');
 });

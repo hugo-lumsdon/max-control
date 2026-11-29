@@ -1,5 +1,6 @@
 <script>
   import { tabKeydown } from './tabs.js';
+  import BoostSettings from './BoostSettings.svelte';
   import DevicePairing from './DevicePairing.svelte';
   import { request } from './api.js';
   export let state;
@@ -101,7 +102,7 @@
   onkeydown={tabKeydown}
   aria-label="Settings sections"
 >
-  {#each [['connection', 'Connection'], ['clock', 'Clock & timezone'], ['devices', 'Devices'], ['backup', 'Configuration']] as [id, label]}
+  {#each [['connection', 'Connection'], ['clock', 'Clock & timezone'], ['devices', 'Devices'], ['boost', 'Boost'], ['backup', 'Configuration']] as [id, label]}
     <button
       role="tab"
       id={`settings-tab-${id}`}
@@ -260,6 +261,15 @@
           Save override
         </button>
       </details>
+    </div>
+  {:else if tab === 'boost'}
+    <div
+      role="tabpanel"
+      tabindex="0"
+      id="settings-panel-boost"
+      aria-labelledby="settings-tab-boost"
+    >
+      <BoostSettings {state} {onReload} />
     </div>
   {:else if tab === 'devices'}
     <div

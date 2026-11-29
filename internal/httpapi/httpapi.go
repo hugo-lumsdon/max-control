@@ -71,14 +71,18 @@ func NewWithHistory(c *cube.Client, plan *planner.Planner, logs *diagnostics.Log
 	registerPairing(mux, c)
 	mux.HandleFunc("POST /api/devices/{address}", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
-			Kind        string          `json:"kind"`
-			Temperature float64         `json:"temperature"`
-			Mode        string          `json:"mode"`
-			Schedule    [][]cube.Period `json:"schedule"`
+			Kind            string          `json:"kind"`
+			DurationMinutes int             `json:"durationMinutes"`
+			Temperature     float64         `json:"temperature"`
+			Mode            string          `json:"mode"`
+			Schedule        [][]cube.Period `json:"schedule"`
 		}
 		if e := decode(w, r, &req); e != nil {
 			http.Error(w, e.Error(), 400)
 			return
+		}
+		if req.Kind == "boost-config" {
+			req.Temperature = float64(req.DurationMinutes)
 		}
 		op, e := c.Submit(r.PathValue("address"), req.Kind, req.Temperature, req.Mode, req.Schedule)
 		if e != nil {

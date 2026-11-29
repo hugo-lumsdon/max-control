@@ -27,7 +27,17 @@ func (c *Client) SubmitUntil(address, kind string, temp float64, mode string, da
 		return nil, fmt.Errorf("unknown thermostat")
 	}
 	op := &Operation{ID: rand.Text(), Device: address, Kind: kind, Serial: c.state.Serial, Status: "queued", At: time.Now().Format(time.RFC3339), Temperature: temp, Mode: mode, Until: until}
-	if kind == "setpoint" {
+	if kind == "boost-config" {
+		minutes := int(temp)
+		if float64(minutes) != temp || !validBoostMinutes(minutes) {
+			return nil, fmt.Errorf("choose a native Boost duration: 5, 10, 15, 20, 25, 30 or 60 minutes")
+		}
+		op.BoostMinutes = minutes
+		op.Temperature = 0
+		if _, err := c.boostCommandsLocked(d.RoomID, minutes); err != nil {
+			return nil, err
+		}
+	} else if kind == "setpoint" {
 		var wire string
 		var e error
 		if mode == "holiday" {
@@ -91,6 +101,9 @@ func (c *Client) status(op *Operation, status, detail string) bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	op.Status = status
+	if (status == "accepted" || status == "simulated") && op.AppliedAt == "" {
+		op.AppliedAt = time.Now().Format(time.RFC3339)
+	}
 	op.Detail = detail
 	if status == "accepted" && op.VerifyBy == "" {
 		op.VerifyBy = time.Now().Add(2 * time.Minute).Format(time.RFC3339)
@@ -149,12 +162,31 @@ func (c *Client) execute(op *Operation) {
 			if d.RoomID != selected.RoomID {
 				continue
 			}
-			if op.Kind == "schedule" {
+			if op.Kind == "boost-config" {
+				if d.Type == 1 || d.Type == 2 {
+					minutes := op.BoostMinutes
+					d.BoostMinutes = &minutes
+					if len(d.ValveConfig) == 4 {
+						d.ValveConfig[0] = boostByte(minutes, d.ValveConfig[0])
+					}
+				}
+			} else if op.Kind == "schedule" {
 				d.Schedule = cloneWeek(op.Schedule)
 			} else {
 				v := op.Temperature
 				if op.Kind == "resume" {
 					v = programmedTemperature(d, time.Now(), c.state.CubeTimezone)
+				}
+				if op.Mode == "boost" && d.BoostMinutes != nil {
+					previous := c.demoBoosts[d.Address]
+					if d.Mode != "boost" {
+						previous.Mode = d.Mode
+						previous.Target = v
+					}
+					previous.Until = time.Now().Add(time.Duration(*d.BoostMinutes) * time.Minute)
+					c.demoBoosts[d.Address] = previous
+				} else {
+					delete(c.demoBoosts, d.Address)
 				}
 				d.Target = &v
 				d.Mode = op.Mode

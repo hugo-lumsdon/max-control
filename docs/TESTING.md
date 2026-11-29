@@ -27,7 +27,7 @@ For one browser: `npm run test:e2e -- --project=chromium`. For the browser repor
 
 ## Coverage
 
-**92 Go test functions**, one fuzz target, **16 JavaScript tests**, and **26 browser scenarios across Chromium, Firefox and WebKit** (78 executions).
+**94 Go test functions**, one fuzz target, **16 JavaScript tests**, and **31 browser scenarios across Chromium, Firefox and WebKit** (93 executions).
 
 | Area | Checks |
 | --- | --- |
@@ -37,7 +37,7 @@ For one browser: `npm run test:e2e -- --project=chromium`. For the browser repor
 | API | Validation, CRUD, backup/restore, exports, storage errors and Host/Origin protections |
 | Browser | Graph editing/undo, inline room controls, filters, presets, exceptions, conflicts, downloads, tabs and scrolling |
 
-Measured statement coverage: Cube **72.3%**, API **89.4%**, planner **77.4%**, history **84.7%**, diagnostics **76.6%**, storage **78.6%**. Coverage helps find gaps; it is not proof of correctness. Browser subprocess execution is not included in unit coverage.
+Use the coverage commands above for current statement coverage. Browser subprocess execution is not included in unit coverage.
 
 Desktop fit is checked at 1280×800, 1024×768 and 854×759; narrow layouts at 390×844. Long logs, tables and activity scroll within their panes.
 

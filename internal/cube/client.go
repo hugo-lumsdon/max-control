@@ -10,21 +10,24 @@ import (
 
 // Operation is the durable record of one user intent and its delivery status.
 type Operation struct {
-	Serial      string     `json:"cubeSerial"`
-	Attempted   bool       `json:"attempted,omitempty"`
-	VerifyBy    string     `json:"verifyBy,omitempty"`
-	Timezone    string     `json:"timezone,omitempty"`
-	ID          string     `json:"id"`
-	Device      string     `json:"device"`
-	Kind        string     `json:"kind"`
-	Status      string     `json:"status"`
-	Detail      string     `json:"detail"`
-	At          string     `json:"at"`
-	Commands    []string   `json:"commands,omitempty"`
-	Schedule    [][]Period `json:"schedule,omitempty"`
-	Temperature float64    `json:"temperature,omitempty"`
-	Mode        string     `json:"mode,omitempty"`
-	Until       string     `json:"until,omitempty"`
+	BoostDurations map[string]int `json:"boostDurations,omitempty"`
+	BoostMinutes   int            `json:"boostMinutes,omitempty"`
+	AppliedAt      string         `json:"appliedAt,omitempty"`
+	Serial         string         `json:"cubeSerial"`
+	Attempted      bool           `json:"attempted,omitempty"`
+	VerifyBy       string         `json:"verifyBy,omitempty"`
+	Timezone       string         `json:"timezone,omitempty"`
+	ID             string         `json:"id"`
+	Device         string         `json:"device"`
+	Kind           string         `json:"kind"`
+	Status         string         `json:"status"`
+	Detail         string         `json:"detail"`
+	At             string         `json:"at"`
+	Commands       []string       `json:"commands,omitempty"`
+	Schedule       [][]Period     `json:"schedule,omitempty"`
+	Temperature    float64        `json:"temperature,omitempty"`
+	Mode           string         `json:"mode,omitempty"`
+	Until          string         `json:"until,omitempty"`
 }
 
 // State is a browser-safe snapshot of cached observations and delivery progress.
@@ -72,6 +75,7 @@ type Client struct {
 	raw              []string
 	meta             [][]byte
 	demoEnds         map[int]time.Time
+	demoBoosts       map[string]demoBoost
 	cubeTimezoneData []byte
 	timezoneOverride string
 	logger           *diagnostics.Logger
@@ -86,7 +90,7 @@ func New(address, dir string, demo bool) *Client {
 			Operations: []*Operation{}, Demo: demo,
 		},
 		devices: map[string]*Device{}, queue: make(chan *Operation, 20),
-		dataDir: dir, demo: demo, demoEnds: map[int]time.Time{},
+		dataDir: dir, demo: demo, demoEnds: map[int]time.Time{}, demoBoosts: map[string]demoBoost{},
 		refreshRequests: make(chan struct{}, 1),
 		pairingWindow:   60 * time.Second, pairingPause: 2 * time.Second,
 	}
