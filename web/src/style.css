@@ -6,7 +6,7 @@
     -apple-system,
     'Segoe UI',
     sans-serif;
-  font-size: 16px;
+  font-size: 15px;
   font-synthesis: none;
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
@@ -197,29 +197,6 @@ nav button svg {
 main {
   min-height: 100vh;
 }
-header {
-  border-bottom: 1px solid #dfe4eb;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: #fff;
-}
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  font-size: 0.8125rem;
-  color: #536275;
-}
-.header-cube {
-  color: #556171;
-  border-right: 1px solid #dce2e9;
-  padding-right: 15px;
-}
-.header-right {
-  display: flex;
-  align-items: center;
-}
 .connection {
   display: flex;
   align-items: center;
@@ -239,13 +216,6 @@ header {
 }
 .connection.offline:before {
   background: #b57240;
-}
-.header-logs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.8125rem;
-  padding: 7px 10px;
 }
 .content {
   margin: 0 auto;
@@ -320,22 +290,6 @@ header {
   margin-left: 10px;
   padding: 6px 10px;
 }
-.battery-alert {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 11px 14px;
-  color: #805b24;
-  border: 1px solid #e9d9bb;
-  border-radius: 6px;
-  font-size: 0.8125rem;
-}
-.battery-alert strong {
-  font-weight: 600;
-}
-.battery-alert span {
-  font-size: 0.8125rem;
-}
 .notice {
   background: #edf2f8;
   border: 1px solid #d8e2ef;
@@ -362,47 +316,6 @@ header {
 .empty code {
   display: block;
   margin-top: 14px;
-}
-.section-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-}
-.section-title p {
-  font-size: 0.8125rem;
-  color: #556171;
-  margin-top: 7px;
-}
-.section-title > .secondary {
-  font-size: 0.8125rem;
-}
-.overview-summary {
-  display: flex;
-  padding: 0 0 22px;
-  margin: 0 0 25px;
-  border-bottom: 1px solid #dce3ec;
-}
-.overview-summary > div {
-  padding: 0;
-}
-.overview-summary span {
-  letter-spacing: 0.4px;
-}
-.overview-summary strong {
-  display: flex;
-  align-items: baseline;
-  gap: 7px;
-  font-size: 1.15rem;
-  font-weight: 600;
-}
-.overview-summary small {
-  font-weight: 400;
-}
-.overview-summary em {
-  font-size: 0.8125rem;
-  font-style: normal;
-  margin-left: -4px;
 }
 .room-grid {
   display: grid;
@@ -433,28 +346,6 @@ header {
   color: #556171;
   font-size: 0.75rem;
   margin-top: 5px;
-}
-.overview-tools {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.overview-tools .secondary {
-  font-size: 0.8125rem;
-}
-.group-chips {
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
-  margin-bottom: 20px;
-}
-.group-chips button {
-  font-size: 0.8125rem;
-}
-.group-chips small {
-  font-size: 0.75rem;
-  margin-left: 8px;
-  color: #556171;
 }
 .planner-tabs {
   display: flex;
@@ -505,24 +396,6 @@ header {
   display: grid;
   align-items: start;
 }
-.apply-panel {
-  position: sticky;
-  display: block;
-  width: auto;
-  border: 1px solid #d7e2ef;
-}
-.apply-panel > label {
-  display: block;
-  font-size: 0.8125rem;
-  color: #556171;
-  margin: 19px 0 8px;
-}
-.apply-panel > select {
-  width: 100%;
-  font-size: 0.8125rem;
-  color: #556171;
-  border-color: #cfdef0;
-}
 .room-checks {
   display: grid;
 }
@@ -541,18 +414,6 @@ header {
   width: 15px;
   height: 15px;
   margin: 0;
-}
-.apply-note {
-  border-top: 1px solid #d9e5f3;
-}
-.apply-note strong {
-  font-size: 0.8125rem;
-  color: #556171;
-}
-.apply-note p {
-  font-size: 0.8125rem;
-  color: #556171;
-  margin-top: 7px;
 }
 .text-button {
   background: none;
@@ -654,16 +515,6 @@ header {
   font-weight: 500;
   fill: #fff;
 }
-.graph-instructions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  line-height: 1.8;
-}
-.graph-instructions > span:last-child {
-  white-space: nowrap;
-}
 .point-inspector {
   display: flex;
   align-items: center;
@@ -716,30 +567,9 @@ header {
   border-color: #e0d6d2;
   margin-left: auto;
 }
-.period-details summary {
-  cursor: pointer;
-  width: max-content;
-}
-.period-details table {
-  margin-top: 12px;
-}
-.period-selected {
-  background: #edf4fd;
-}
-.period-details button {
-  border: 0;
-  background: transparent;
-  padding: 0;
-}
 .graph-editor > .validation {
   padding: 0 24px;
 }
-.room-detail {
-  display: grid;
-  align-items: start;
-}
-.control-panel,
-.schedule-panel,
 .system-panel,
 .form-panel,
 .activity-list {
@@ -747,33 +577,6 @@ header {
   border: 1px solid #d8e3f1;
   border-radius: 8px;
   padding: 23px;
-}
-.schedule-panel {
-  padding: 0;
-  background: none;
-  border: 0;
-}
-.schedule-panel > .section-title {
-  display: none;
-}
-.big-temp {
-  font-size: 3rem;
-  font-weight: 450;
-  letter-spacing: -1.5px;
-  text-align: center;
-  margin-top: 24px;
-}
-.big-temp span {
-  font-size: 1rem;
-  color: #556171;
-  letter-spacing: 0;
-  margin-left: 4px;
-}
-.muted {
-  color: #556171;
-  font-size: 0.75rem;
-  text-align: center;
-  margin-top: 8px;
 }
 .setpoint {
   display: flex;
@@ -800,26 +603,7 @@ header {
   display: block;
   color: #556171;
 }
-.control-panel > label {
-  display: block;
-  font-size: 0.8125rem;
-  color: #556171;
-  margin-bottom: 8px;
-}
-.control-panel > select {
-  width: 100%;
-  font-size: 0.75rem;
-  color: #556171;
-  border-color: #cee0f8;
-  margin-bottom: 13px;
-}
-.schedule-actions {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-}
-.groups-layout,
-.exceptions-layout {
+.groups-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 310px;
   align-items: start;
@@ -889,25 +673,6 @@ header {
   align-items: center;
   gap: 12px;
   margin-left: auto;
-}
-.exception-explainer {
-  padding: 20px;
-  border: 1px solid #d7e4f9;
-  border-radius: 7px;
-}
-.exception-explainer h2 {
-  color: #556171;
-}
-.exception-explainer p {
-  font-size: 0.8125rem;
-  color: #556171;
-  margin-top: 8px;
-}
-.exception-explainer small {
-  display: block;
-  font-size: 0.75rem;
-  color: #556171;
-  margin-top: 10px;
 }
 .exception-top {
   display: flex;
@@ -1122,25 +887,6 @@ td:nth-child(5) code {
   .planner-layout {
     grid-template-columns: 1fr;
   }
-  .apply-panel {
-    position: static;
-  }
-  .apply-panel .room-checks {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .apply-panel .wide {
-    width: auto;
-  }
-  .apply-note {
-    display: none;
-  }
-  .room-detail {
-    grid-template-columns: 1fr;
-  }
-  .control-panel .setpoint {
-    max-width: 300px;
-    margin: 22px auto;
-  }
   .schedule-source > span {
     display: none;
   }
@@ -1152,26 +898,14 @@ td:nth-child(5) code {
   .room-card h3 {
     padding-right: 0;
   }
-  .groups-layout,
-  .exceptions-layout {
+  .groups-layout {
     grid-template-columns: 1fr 280px;
-  }
-  .overview-summary strong {
-    display: block;
-  }
-  .overview-summary small {
-    display: block;
-    margin-top: 4px;
   }
   .point-inspector {
     gap: 15px;
   }
   .point-identity {
     width: 100%;
-  }
-  .graph-instructions {
-    flex-wrap: wrap;
-    gap: 0;
   }
   .diagnostic-summary {
     grid-template-columns: 1fr 1fr;
@@ -1202,21 +936,10 @@ td:nth-child(5) code {
     margin-left: 185px;
     width: calc(100% - 185px);
   }
-  header {
-    padding: 0 23px;
-    height: 59px;
-  }
-  .header-cube {
-    display: none;
-  }
-  .header-right {
-    gap: 12px;
-  }
   .content {
     padding: 25px 23px;
   }
-  .groups-layout,
-  .exceptions-layout {
+  .groups-layout {
     grid-template-columns: 1fr;
   }
   .group-actions {
@@ -1225,9 +948,6 @@ td:nth-child(5) code {
   }
   .graph-scroll {
     padding: 4px 8px 0;
-  }
-  .graph-instructions {
-    padding: 0 20px 18px;
   }
   .point-inspector {
     padding: 17px 20px;
@@ -1240,15 +960,6 @@ td:nth-child(5) code {
   }
   .remove-point {
     margin-left: 0;
-  }
-  .apply-panel .room-checks {
-    grid-template-columns: 1fr 1fr;
-  }
-  .overview-summary {
-    gap: 20px;
-  }
-  .overview-summary span {
-    font-size: 0.6875rem;
   }
   .room-card {
     padding: 18px 17px 0;
@@ -1285,15 +996,8 @@ td:nth-child(5) code {
   nav button:nth-last-child(2) {
     margin-top: 0;
   }
-  .breadcrumb {
-    font-size: 0.75rem;
-  }
   .connection {
     font-size: 0.75rem;
-  }
-  .header-logs {
-    font-size: 0.75rem;
-    padding: 6px 8px;
   }
   h1 {
     font-size: 1.4rem;
@@ -1335,16 +1039,6 @@ td:nth-child(5) code {
   .graph-tools button {
     padding: 7px 9px;
   }
-  .graph-instructions {
-    font-size: 0.75rem;
-    line-height: 1.7;
-    gap: 4px;
-  }
-  .graph-instructions > span:last-child {
-    display: block;
-    width: 100%;
-    font-size: 0.6875rem;
-  }
   .point-identity {
     display: flex;
     align-items: center;
@@ -1367,12 +1061,6 @@ td:nth-child(5) code {
   .remove-point {
     font-size: 0.75rem;
   }
-  .apply-panel {
-    padding: 20px;
-  }
-  .apply-panel .room-checks {
-    gap: 16px;
-  }
   .room-grid {
     gap: 12px;
   }
@@ -1385,45 +1073,9 @@ td:nth-child(5) code {
   .room-card > p {
     font-size: 0.75rem;
   }
-  .overview-summary {
-    justify-content: space-between;
-    padding-bottom: 20px;
-    margin-bottom: 22px;
-  }
-  .overview-summary span {
-    font-size: 0.625rem;
-    letter-spacing: 0.1px;
-  }
-  .overview-summary strong {
-    font-size: 1rem;
-  }
-  .overview-summary small {
-    line-height: 1.5;
-  }
-  .battery-alert {
-    display: block;
-    font-size: 0.75rem;
-    line-height: 1.7;
-    padding: 10px 12px;
-  }
-  .battery-alert span {
-    display: block;
-    font-size: 0.75rem;
-  }
-  .section-title .secondary {
-    font-size: 0.75rem;
-  }
-  .overview-tools {
-    flex-wrap: wrap;
-    gap: 7px;
-  }
-  .overview-tools .secondary {
-    font-size: 0.75rem;
-  }
   .banner {
     padding: 12px 17px;
   }
-  .control-panel,
   .form-panel,
   .system-panel {
     padding: 20px;
@@ -1433,9 +1085,6 @@ td:nth-child(5) code {
   }
   .group-actions {
     flex-wrap: wrap;
-  }
-  .exception-explainer {
-    padding: 18px;
   }
   .exception-temp small {
     display: block;
@@ -1496,12 +1145,6 @@ td:nth-child(5) code {
   .sync {
     font-size: 0.75rem;
   }
-  .schedule-actions {
-    flex-wrap: wrap;
-  }
-  .schedule-actions button {
-    flex: 1;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -1515,10 +1158,6 @@ td:nth-child(5) code {
 
 .primary {
   color: #fff;
-}
-.battery-alert,
-.battery-alert span {
-  color: #805b24;
 }
 .unsaved {
   color: #8b5426;
@@ -1539,9 +1178,6 @@ td:nth-child(5) code {
 .programme-heading .schedule-source select {
   min-width: 230px;
 }
-.apply-panel {
-  inset: auto;
-}
 @media (max-width: 1100px) {
   .programme-heading {
     display: block;
@@ -1555,9 +1191,6 @@ td:nth-child(5) code {
   .programme-heading .schedule-source select {
     flex: 1;
     max-width: 420px;
-  }
-  .apply-panel {
-    position: static;
   }
 }
 @media (max-width: 600px) {
@@ -1633,23 +1266,17 @@ main {
   margin-left: 184px;
   width: calc(100% - 184px);
 }
-header {
-  height: 52px;
-  padding: 0 24px;
-}
 .content {
-  padding: 22px 24px 32px;
+  padding: 16px 22px 20px;
   max-width: 1600px;
 }
 .page-heading {
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 .page-heading p,
 .schedule-source label,
 .hint,
-.muted,
-.sync,
-.clock-note {
+.sync {
   font-size: 0.875rem;
   color: #485565;
 }
@@ -1705,15 +1332,6 @@ header {
   grid-template-columns: minmax(0, 1fr) 224px;
   gap: 16px;
 }
-.apply-panel {
-  top: 16px;
-}
-.apply-panel h2 {
-  color: #253c59;
-}
-.apply-panel > label,
-.apply-panel > select,
-.apply-panel .hint,
 .room-checks label {
   font-size: 0.875rem;
   color: #35465b;
@@ -1724,15 +1342,6 @@ header {
 }
 .room-checks input {
   accent-color: #2462c1;
-}
-.apply-note {
-  margin-top: 14px;
-  padding-top: 12px;
-}
-.apply-note p,
-.apply-note strong {
-  font-size: 0.875rem;
-  color: #485565;
 }
 .graph-editor {
   border: 1px solid var(--line);
@@ -1777,15 +1386,9 @@ header {
 .graph-grid {
   stroke: #dce3ec;
 }
-.graph-instructions {
-  padding: 0 16px 12px;
-}
-.graph-instructions > span:last-child {
-  color: #465466;
-}
 .point-inspector {
   gap: 14px;
-  padding: 12px 16px;
+  padding: 9px 14px;
 }
 .point-inspector label,
 .point-identity span,
@@ -1814,38 +1417,11 @@ header {
   padding: 7px 9px;
 }
 .graph-bottom {
-  padding: 12px 16px;
-}
-.period-details {
-  margin-top: 12px;
-  font-size: 0.875rem;
-}
-.period-details summary {
-  color: #35465b;
-}
-.period-details button {
-  font-size: 0.875rem;
-  color: #284f83;
-}
-.overview-summary {
-  gap: 28px;
-}
-.overview-summary small {
-  font-size: 0.875rem;
-  color: #485565;
-}
-.overview-summary span {
-  color: #485565;
-}
-.section-title {
-  margin-bottom: 12px;
-}
-.battery-alert {
-  margin-bottom: 16px;
+  padding: 9px 14px;
 }
 .room-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 12px;
   align-items: start;
 }
 .compact-room {
@@ -1860,7 +1436,7 @@ header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 16px 10px;
+  padding: 12px 14px 8px;
 }
 .room-title h3 {
   padding: 0;
@@ -1885,27 +1461,11 @@ header {
   white-space: nowrap;
   font-size: 0.8125rem;
 }
-.overview-tools {
-  margin-top: 16px;
-}
-.room-detail {
-  grid-template-columns: 270px minmax(0, 1fr);
-  gap: 16px;
-}
-.control-panel,
 .system-panel,
 .form-panel {
   border-radius: 10px;
   border-color: var(--line);
   padding: 16px;
-}
-.control-panel .big-temp {
-  margin-top: 12px;
-  font-size: 2.7rem;
-}
-.control-panel .muted {
-  text-align: center;
-  font-size: 0.8125rem;
 }
 .setpoint {
   margin: 18px 0;
@@ -1926,22 +1486,11 @@ header {
   font-size: 0.8125rem;
   margin-top: 4px;
 }
-.control-panel > label,
-.control-panel > select {
-  font-size: 0.875rem;
-  color: #35465b;
-}
-.resume-button {
-  margin-top: 8px;
-}
-.schedule-actions {
-  margin-top: 12px;
-}
 .settings-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
-  max-width: 1050px;
+  max-width: 780px;
 }
 .system-panel > label,
 .override-settings label {
@@ -1978,27 +1527,19 @@ dd {
 dt {
   color: #485565;
 }
-.groups-layout,
-.exceptions-layout {
+.groups-layout {
   gap: 16px;
 }
 .saved-group,
-.exception-card,
-.exception-explainer {
+.exception-card {
   padding: 16px;
   border-color: var(--line);
   border-radius: 10px;
 }
 .saved-group p,
-.exception-card > p,
-.exception-explainer p,
-.exception-explainer small {
+.exception-card > p {
   font-size: 0.875rem;
   color: #485565;
-}
-.exception-explainer {
-  background: #edf2f8;
-  margin-bottom: 16px;
 }
 .exception-temp {
   margin: 12px 0;
@@ -2026,7 +1567,7 @@ dt {
 }
 .diagnostic-summary {
   border-color: var(--line);
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 .diagnostic-summary > div {
   padding: 12px;
@@ -2085,9 +1626,6 @@ td {
   padding: 7px 11px;
   border-color: #2b3d55;
 }
-.apply-panel .room-checks {
-  grid-template-columns: 1fr;
-}
 .layer-area {
   pointer-events: none;
 }
@@ -2113,31 +1651,6 @@ td {
   .planner-layout {
     grid-template-columns: 1fr;
   }
-  .apply-panel {
-    position: static;
-    display: block;
-  }
-  .apply-panel .room-checks {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .apply-panel .wide {
-    width: auto;
-  }
-  .room-detail {
-    grid-template-columns: 1fr;
-  }
-  .control-panel .setpoint {
-    max-width: 290px;
-    margin: 16px auto;
-  }
-  .control-panel > select {
-    max-width: 400px;
-  }
-  .control-panel > .wide {
-    width: auto;
-    margin-right: 8px;
-  }
   .room-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2150,9 +1663,6 @@ td {
   main {
     margin-left: 164px;
     width: calc(100% - 164px);
-  }
-  header {
-    padding: 0 18px;
   }
   .content {
     padding: 18px;
@@ -2170,8 +1680,7 @@ td {
   .point-identity {
     width: auto;
   }
-  .groups-layout,
-  .exceptions-layout {
+  .groups-layout {
     grid-template-columns: 1fr;
   }
 }
@@ -2200,10 +1709,6 @@ td {
   .content {
     padding: 16px 12px;
   }
-  header {
-    height: 46px;
-    padding: 0 14px;
-  }
   .planner-tabs {
     gap: 15px;
   }
@@ -2226,42 +1731,22 @@ td {
   .graph-bottom {
     padding: 12px;
   }
-  .graph-instructions {
-    padding: 0 12px 12px;
-  }
   .room-title {
     padding: 12px 14px 8px;
   }
   .room-card-bottom {
     padding: 8px 14px;
   }
-  .apply-panel .room-checks {
-    grid-template-columns: 1fr 1fr;
-  }
-  .apply-panel .wide {
-    width: 100%;
-  }
-  .control-panel > .wide {
-    width: 100%;
-    margin-right: 0;
-  }
   .point-duration strong,
   .point-identity strong {
     font-size: 0.875rem;
-  }
-  .overview-summary {
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .overview-summary small {
-    font-size: 0.8125rem;
   }
 }
 .week-strip {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
-  padding: 16px 18px 12px;
+  padding: 12px 14px 8px;
   background: #fff;
 }
 .week-strip button {
@@ -2352,10 +1837,6 @@ td {
   border-radius: 14px;
   box-shadow: 0 4px 18px #1b345309;
 }
-.graph-instructions {
-  font-size: 0.75rem;
-  color: #536071;
-}
 .point-inspector {
   background: #fafbfd;
   border-color: #e8edf3;
@@ -2373,14 +1854,6 @@ td {
 .programme-heading .page-heading h1 {
   font-weight: 650;
   letter-spacing: -0.045em;
-}
-.programme-heading .clock-note {
-  font-size: 0.75rem;
-  font-weight: 400;
-  margin-top: 6px;
-}
-.programme-heading .clock-note strong {
-  font-weight: 500;
 }
 .planner-tabs {
   gap: 6px;
@@ -2401,32 +1874,6 @@ td {
 }
 .planner-tabs button:hover {
   background: #eaf0f6;
-}
-.apply-panel {
-  border-color: transparent;
-  box-shadow: none;
-  background: transparent;
-  padding: 14px 2px 14px 14px;
-  border-left: 1px solid #e1e7ef;
-  border-radius: 0;
-}
-.apply-panel h2 {
-  font-size: 0.875rem;
-}
-.apply-panel .hint {
-  font-size: 0.8125rem;
-  line-height: 1.6;
-  color: #536071;
-}
-.apply-panel .room-checks {
-  gap: 12px;
-}
-.apply-panel .room-checks label {
-  font-size: 0.875rem;
-}
-.apply-panel .primary {
-  font-weight: 600;
-  box-shadow: 0 3px 8px #233c5d15;
 }
 .shell > aside {
   background: #fafbfd;
@@ -2454,32 +1901,6 @@ td {
 .room-card-bottom .text-button {
   font-weight: 500;
 }
-.overview-summary {
-  border: 0;
-  padding-bottom: 0;
-  margin-bottom: 23px;
-}
-.overview-summary span {
-  font-size: 0.6875rem;
-}
-.overview-summary strong {
-  margin-top: 4px;
-}
-.battery-alert {
-  background: #fff8ec;
-  border-color: #efe1c8;
-}
-.header-logs {
-  border-color: transparent;
-  background: #f2f5f8;
-}
-header {
-  border-color: #e7ecf2;
-}
-.section-title > .secondary {
-  background: #fff;
-  border-color: #dfe6ee;
-}
 .system-panel,
 .form-panel {
   border-color: #e2e7ef;
@@ -2489,11 +1910,6 @@ header {
   letter-spacing: -0.045em;
 }
 @media (max-width: 1200px) {
-  .apply-panel {
-    padding: 14px 0 0;
-    border-left: 0;
-    border-top: 1px solid #dfe6ef;
-  }
   .editor-toolbar {
     align-items: flex-start;
   }
@@ -2570,22 +1986,13 @@ header {
   color: #546276;
   white-space: nowrap;
 }
-.header-right {
-  gap: 12px;
-}
 @media (max-width: 700px) {
-  .header-right .connection {
-    display: none;
-  }
   .cube-clock {
     border: 0;
     padding-left: 0;
   }
   .cube-clock small {
     font-size: 0.625rem;
-  }
-  .header-logs {
-    padding: 6px;
   }
   .cube-clock strong {
     font-size: 0.9375rem;
@@ -2682,10 +2089,10 @@ header {
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 8px 16px 16px;
+  padding: 6px 14px 12px;
 }
 .room-reading > strong {
-  font-size: 2.65rem;
+  font-size: 2.35rem;
   font-weight: 500;
   letter-spacing: -0.06em;
   line-height: 1;
@@ -2709,7 +2116,7 @@ header {
 }
 .valve-details {
   border-top: 1px solid #e8edf3;
-  padding: 10px 16px;
+  padding: 8px 14px;
   font-size: 0.8125rem;
 }
 .valve-details summary {
@@ -2751,16 +2158,165 @@ header {
 .hardware-device button {
   font-size: 0.75rem;
 }
-.room-device-panel {
-  margin-top: 18px;
+
+/* Temperature history shares the application's existing typography and controls. */
+.history-heading p {
+  margin: 0.35rem 0 0;
+  color: #4b5b70;
+}
+.history-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+  margin: 0 0 1rem;
+}
+.history-toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.history-toolbar select {
+  width: auto;
+  min-width: 130px;
+}
+.history-modes {
+  display: flex;
+  padding: 3px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
   background: #fff;
-  border: 1px solid #e2e7ef;
-  border-radius: 12px;
-  padding: 16px;
 }
-.room-device-panel .hint {
-  font-size: 0.8125rem;
+.history-modes button {
+  padding: 0.45rem 0.8rem;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+  color: #35465c;
 }
-.room-device-panel .hardware-device strong {
-  font-size: 0.875rem;
+.history-modes button.chosen {
+  color: #fff;
+  background: #293f58;
+}
+.history-storage {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: #4b5b70;
+}
+.history-grid {
+  display: grid;
+  gap: 1rem;
+}
+.history-card {
+  background: #fff;
+  border: 1px solid #d5deea;
+  border-radius: 10px;
+  padding: 1.15rem 1.3rem;
+  min-width: 0;
+}
+.history-card-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  justify-content: space-between;
+  align-items: center;
+}
+.history-card-heading h2 {
+  font-size: 1rem;
+  margin: 0;
+}
+.history-legend {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8rem;
+}
+.measured-key {
+  color: #205fa7;
+}
+.target-key {
+  color: #a24b20;
+}
+.history-chart {
+  width: 100%;
+  display: block;
+  margin-top: 0.6rem;
+  overflow: visible;
+}
+.history-chart text {
+  fill: #45566b;
+  font-size: 12px;
+}
+.history-grid-line {
+  stroke: #e2e8f0;
+  stroke-width: 1;
+}
+.history-measured,
+.history-target {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  stroke-linejoin: round;
+}
+.history-measured {
+  stroke: #286bb6;
+}
+.history-target {
+  stroke: #bd602e;
+  stroke-dasharray: 6 4;
+}
+.history-cursor {
+  stroke: #a7b5c6;
+  stroke-dasharray: 3 4;
+}
+.history-dot {
+  fill: #286bb6;
+}
+.history-target-dot {
+  fill: #bd602e;
+}
+.history-reading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.2rem;
+  font-size: 0.8rem;
+  color: #45566b;
+  min-height: 1.4rem;
+}
+.history-reading time {
+  color: #293f58;
+}
+.history-values {
+  margin-top: 0.6rem;
+  font-size: 0.8rem;
+  color: #45566b;
+}
+.history-values summary {
+  cursor: pointer;
+}
+.history-values table {
+  margin-top: 0.5rem;
+  width: 100%;
+  text-align: left;
+}
+.history-values th,
+.history-values td {
+  padding: 0.4rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+.history-empty {
+  padding: 2.5rem 1rem;
+  color: #4b5b70;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .history-storage {
+    margin-left: 0;
+    width: 100%;
+  }
+  .history-card {
+    padding: 0.85rem;
+  }
+  .history-modes button {
+    padding: 0.4rem 0.6rem;
+  }
 }

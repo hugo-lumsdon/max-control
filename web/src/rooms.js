@@ -65,11 +65,3 @@ export function roomControlDevice(room) {
       }
     : undefined;
 }
-
-export function controlsForRoom(snapshot, address) {
-  return roomControlDevice(
-    buildRooms(snapshot.rooms, snapshot.devices).find((room) =>
-      room.members.some((member) => member.address === address),
-    ),
-  );
-}

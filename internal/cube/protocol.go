@@ -53,6 +53,8 @@ type Device struct {
 }
 
 func addr(b []byte) string { return hex.EncodeToString(b) }
+
+// Metadata decodes length-prefixed room/device lists, rejecting truncated fields.
 func Metadata(b []byte) ([]Room, []Device, error) {
 	i := 2
 	take := func(n int) ([]byte, error) {
@@ -128,6 +130,8 @@ func Metadata(b []byte) ([]Room, []Device, error) {
 	}
 	return rooms, devices, nil
 }
+
+// Configuration reads native thermostat settings and Saturday-first programmes.
 func Configuration(d *Device, b []byte) error {
 	if len(b) < 18 {
 		return fmt.Errorf("short configuration")
@@ -161,6 +165,8 @@ func Configuration(d *Device, b []byte) error {
 	d.Schedule = days
 	return nil
 }
+
+// Live merges valid observations; omitted temperature fields retain their provenance.
 func Live(b []byte, devices map[string]*Device, now string) error {
 	for i := 0; i < len(b); {
 		n := int(b[i]) + 1
@@ -251,7 +257,11 @@ func Header(address string, room int, cmd byte) ([]byte, error) {
 	}
 	return append([]byte{0, flags, cmd, 0, 0, 0}, append(a, byte(room))...), nil
 }
+
+// Wire wraps one native payload in the Cube TCP command envelope.
 func Wire(b []byte) string { return "s:" + base64.StdEncoding.EncodeToString(b) + "\r\n" }
+
+// Setpoint encodes half-degrees and the native Auto/Manual/Boost mode bits.
 func Setpoint(address string, room int, temp float64, mode string) (string, error) {
 	if !validTemp(temp) {
 		return "", fmt.Errorf("temperature must be 5–30°C in 0.5°C steps")
@@ -267,6 +277,8 @@ func Setpoint(address string, room int, temp float64, mode string) (string, erro
 	}
 	return Wire(append(b, byte(temp*2)|v<<6)), nil
 }
+
+// ValidateDay enforces native limits before any programme reaches the radio queue.
 func ValidateDay(p []Period) error {
 	if len(p) < 1 || len(p) > 13 {
 		return fmt.Errorf("use 1–13 periods per day")
@@ -284,7 +296,9 @@ func ValidateDay(p []Period) error {
 	return nil
 }
 
-// Program packs half-degrees and five-minute boundaries into two radio packets.
+// Program packs half-degrees and five-minute boundaries into native profile packets.
+// The upper-part marker is bit 4 (0x10), not bit 3: day values 8/9 can
+// select weekday/all-day groups and would overwrite unrelated programmes.
 // Unused slots repeat the final period, preserving the device's 13-slot layout.
 func Program(address string, room, day int, p []Period) ([]string, error) {
 	if day < 0 || day > 6 {
@@ -304,12 +318,16 @@ func Program(address string, room, day int, p []Period) ([]string, error) {
 		words[2*i+1] = byte(w)
 	}
 	out := []string{}
-	for part := 0; part < 2; part++ {
+	parts := 1
+	if len(p) > 7 {
+		parts = 2
+	}
+	for part := 0; part < parts; part++ {
 		b, e := Header(address, room, 0x10)
 		if e != nil {
 			return nil, e
 		}
-		b = append(b, byte(day|part<<3))
+		b = append(b, byte(day|part<<4))
 		if part == 0 {
 			b = append(b, words[:14]...)
 		} else {
@@ -319,6 +337,8 @@ func Program(address string, room, day int, p []Period) ([]string, error) {
 	}
 	return out, nil
 }
+
+// Decode unwraps a base64 Cube payload; frame-specific validation is separate.
 func Decode(s string) ([]byte, error) { return base64.StdEncoding.DecodeString(strings.TrimSpace(s)) }
 
 // Holiday expiry is encoded in the Cube's local wall-clock time, at 30-minute resolution.

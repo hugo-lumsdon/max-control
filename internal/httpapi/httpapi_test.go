@@ -2,14 +2,15 @@ package httpapi
 
 import (
 	"io"
-	"maxcontrol/internal/cube"
-	"maxcontrol/internal/diagnostics"
-	"maxcontrol/internal/planner"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/fstest"
+
+	"maxcontrol/internal/cube"
+	"maxcontrol/internal/diagnostics"
+	"maxcontrol/internal/planner"
 )
 
 func TestLocalBoundaryRejectsForeignOriginsAndRebinding(t *testing.T) {

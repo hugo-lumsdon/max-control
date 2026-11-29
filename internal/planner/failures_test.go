@@ -2,11 +2,12 @@ package planner
 
 import (
 	"encoding/json"
-	"maxcontrol/internal/cube"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"maxcontrol/internal/cube"
 )
 
 func pendingException(t *testing.T) (*Planner, *cube.Client, time.Time, time.Time, string) {

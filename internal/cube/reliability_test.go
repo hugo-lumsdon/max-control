@@ -45,7 +45,7 @@ func TestScheduleDiffUsesExecutionStateAndOwnsDraft(t *testing.T) {
 		p, _ := Decode(strings.TrimSpace(strings.TrimPrefix(wire, "s:")))
 		dayCounts[int(p[10]&7)]++
 	}
-	if dayCounts[2] != 2 || dayCounts[3] != 2 || len(commands) != 4 {
+	if dayCounts[2] != 1 || dayCounts[3] != 1 || len(commands) != 2 {
 		t.Fatalf("must restore Monday AND change Tuesday: %v", dayCounts)
 	}
 	c.execute(next)
@@ -53,7 +53,7 @@ func TestScheduleDiffUsesExecutionStateAndOwnsDraft(t *testing.T) {
 	c.mu.Lock()
 	commands, e = c.commandsLocked(revert)
 	c.mu.Unlock()
-	if e != nil || len(commands) != 2 {
+	if e != nil || len(commands) != 1 {
 		t.Fatalf("revert Tuesday: %v %d", e, len(commands))
 	}
 }

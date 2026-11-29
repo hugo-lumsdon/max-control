@@ -7,6 +7,7 @@ services:
       MAX_CUBE: "${MAX_CUBE:-}"
       MAX_LISTEN: "0.0.0.0:8080"
       MAX_DATA: /data
+      MAX_HISTORY_MIB: "${MAX_HISTORY_MIB:-16}"
     volumes:
       - max-control-data:/data
     restart: unless-stopped

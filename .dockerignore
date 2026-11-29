@@ -12,3 +12,7 @@ backups
 settings.json
 planner.json
 operations.json
+
+history
+web/playwright-report
+web/test-results

@@ -1,3 +1,4 @@
+// Native weeks start Saturday; display order, programme equality and stable colours stay explicit.
 // MAX! stores independent days, ordered Saturday through Friday on the wire.
 export const DAYS = [
   'Saturday',

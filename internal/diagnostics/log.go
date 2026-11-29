@@ -11,6 +11,7 @@ import (
 	"time"
 )
 
+// Entry correlates a diagnostic message with an optional device or operation.
 type Entry struct {
 	At        string `json:"at"`
 	Level     string `json:"level"`
@@ -19,6 +20,8 @@ type Entry struct {
 	Device    string `json:"device,omitempty"`
 	Operation string `json:"operation,omitempty"`
 }
+
+// Logger owns a bounded recent log and reports disk failures without stopping heating.
 type Logger struct {
 	mu        sync.Mutex
 	entries   []Entry
@@ -26,6 +29,7 @@ type Logger struct {
 	fileError string
 }
 
+// New reloads rotated logs, retaining only the most recent thousand entries.
 func New(dir string) *Logger {
 	l := &Logger{path: filepath.Join(dir, "logs", "max-control.jsonl"), entries: []Entry{}}
 	for _, path := range []string{l.path + ".1", l.path} {
@@ -50,6 +54,8 @@ func (l *Logger) append(e Entry) {
 		l.entries = append([]Entry{}, l.entries[len(l.entries)-1000:]...)
 	}
 }
+
+// Add appends to memory and disk while serializing rotation and error state.
 func (l *Logger) Add(level, component, message, device, operation string) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -78,12 +84,16 @@ func (l *Logger) Add(level, component, message, device, operation string) {
 		l.fileError = ""
 	}
 }
+
+// Snapshot copies recent entries and exposes file health to the diagnostics view.
 func (l *Logger) Snapshot() map[string]any {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	entries := append([]Entry{}, l.entries...)
 	return map[string]any{"entries": entries, "fileError": l.fileError, "path": l.path}
 }
+
+// Export returns recent entries as newline-delimited JSON for local download.
 func (l *Logger) Export() string {
 	l.mu.Lock()
 	defer l.mu.Unlock()

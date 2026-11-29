@@ -1,203 +1,127 @@
-# MAX Control user manual
+# MAX! Control manual
 
-MAX Control runs locally and controls an original-firmware eQ-3 MAX! Cube. The Cube coordinates the thermostats and keeps their native weekly programmes. You use a browser to view rooms, edit programmes and diagnose problems.
+MAX! Control talks to an original-firmware MAX! Cube. The Cube coordinates the thermostats; the app provides local controls in your browser.
 
-[Quick start](#start-the-application) · [Rooms](#rooms-and-valves) · [Schedules](#edit-a-weekly-programme) · [Groups](#room-groups) · [Exceptions](#temporary-exceptions) · [Settings](#connection-and-clock-settings) · [Troubleshooting](#diagnose-a-problem)
+## Start and connect
 
-Screenshots below show a real home installation, published with the maintainer's permission. Room names, readings and warnings are examples from that installation, not defaults or promises about your hardware. Capturing these screens did not change its heating settings.
+1. Download and run the executable for your machine. Linux/macOS: run `chmod +x` on it first.
+2. Open **http://127.0.0.1:8080**.
+3. In **Settings → Connection**, choose automatic discovery or enter the Cube’s IP/hostname. Save the connection.
 
-## Start the application
+Automatic discovery follows the same Cube’s serial number if its DHCP address changes. Discovery normally stays within one LAN. Close other integrations holding the Cube’s connection. Use a separate `--data` directory for another physical Cube.
 
-1. Download the executable matching your operating system and processor from [Releases](https://github.com/hugo-lumsdon/max-control/releases).
-2. On Linux or macOS, give it executable permission with `chmod +x FILENAME`, then run `./FILENAME`. On Windows, run the `.exe`.
-3. Keep the process running and open **http://127.0.0.1:8080**. The terminal shows the listening address and data directory.
-4. Allow local-network access if your OS asks. In **Settings**, use discovery or enter the Cube's IP address.
+Nothing is installed as a service. Stop the app with Ctrl+C in its terminal. Weekly programmes remain on the heating hardware. Future exception starts and history recording require the app to run.
 
-The executable contains the GUI. It needs no installer, Java, Go, Node or Docker at runtime. The files are currently unsigned; signing/notarization is not provided. Quit with Ctrl+C in the terminal. Quitting leaves native weekly programmes running, but prevents the application from starting future exceptions.
+Try `--demo` without connecting to hardware. Demo data uses a separate subdirectory unless you explicitly supply `--data`.
 
-| Download suffix | Use it for |
+## Rooms
+
+**Rooms** shows measured temperature, reported target and status. A wall thermostat supplies the room measurement when available; otherwise available valve readings are averaged. Missing measurements do not mean a valve has failed. Radio errors are shown only when the Cube reports them.
+
+A room has one programme, target and mode, including rooms with several valves. Edit the target and mode directly on the room card, then **Apply**. Filter by room or search its name to focus the view. There are no separate room pages. **Valve details** expands individual measurements, valve opening, battery/error flags and device-specific logs. Different valve openings are normal. Conflicting programmes or targets are flagged.
+
+![Rooms](images/rooms.jpg)
+
+![Linked valve details](images/room-valves.jpg)
+
+Use the **Groups** tab within Rooms to save reusable selections such as Downstairs. These select destination rooms in the schedule editor; they do not change hardware room assignments.
+
+## Weekly schedules
+
+Choose **Schedules → Weekly schedule** and select a source room. The graph overlays the week; matching programmes share a colour, including the day tiles.
+
+- Click a day to edit it, or check several matching days. Click a coloured layer to select its matching days.
+- Drag a point or enter its exact start time and temperature below the graph. Arrow keys adjust a focused point; Shift changes time steps from five to thirty minutes.
+- Double-click the graph or choose **Add point** to split a period. **Remove point** joins it back.
+- For differing selected days, choose **Use programme from**, then **Replace …** before editing them together.
+- To make Wednesday match Monday, select Wednesday, choose Monday as the source, then **Replace Wed**.
+- **Undo** restores the previous edit. **Revert … edits** restores selected days from the last loaded programme.
+
+Each day supports thirteen periods, five-minute boundaries and 0.5°C increments between 5 and 30°C. Editing does not send commands. Select destination rooms, optionally using a saved group, then **Apply week to …**.
+
+![Weekly editor](images/weekly-schedule.jpg)
+
+Check **Activity** for queued, accepted and readback-confirmed results. Several writes may partially succeed. After an uncertain result, inspect the current Cube programme before retrying. Pre-write Cube snapshots are saved locally for diagnosis.
+
+### Presets
+
+Open **Presets** beside the source room. The shipped examples are editable:
+
+| Preset | Heating periods (21°C; 16°C otherwise) |
 | --- | --- |
-| `windows-amd64.exe` | Windows on Intel/AMD x64 |
-| `windows-arm64.exe` | Windows on ARM64 |
-| `macos-amd64` | Intel Mac |
-| `macos-arm64` | Apple Silicon Mac |
-| `linux-amd64` | Linux on Intel/AMD x64 |
-| `linux-arm64` | Linux on ARM64, including 64-bit Raspberry Pi OS |
-| `linux-armv7` | Linux ARMv7, including supported 32-bit Raspberry Pi systems |
+| Weekend daytime | Saturday/Sunday 07:00–22:00; weekdays 16°C |
+| Morning and evening | Every day 06:00–09:00 and 17:00–22:00 |
+| Daytime | Every day 07:00–22:00 |
 
-## Rooms and valves
+Select a preset and **Load into editor** to preview it. Edit the graph, then reopen Presets: **Save as new preset** creates a named copy; **Update preset** replaces the selected preset, including a shipped example. **Delete preset** removes only the saved template. Presets are local and included in configuration backups. Loading or saving never changes heating until you apply the draft to rooms.
 
-Choose **Rooms** for temperatures, targets, mode, battery warnings and radio allowance. Open **Valve details** on a room card for the hardware observations, or **Control room** for its target, mode and programme.
+![Weekly presets](images/presets.jpg)
 
-![Room overview showing five rooms and separate details for the Extension's two valves](images/rooms.png)
+## Temperature history
 
-A room has **one programme, target and mode**. Two valves in the Extension are controlled together. Their individual measured temperatures, opening percentages, battery states and error flags remain separate.
+Choose **History**, then a room tab. Display measured temperature, reported valve target or both; select the time range. Hover for a reading or expand **Recent samples**. Missing data and recording interruptions leave gaps. Cached observations are labelled.
 
-![One room programme with two valve-detail rows](images/room-valves.png)
+![Temperature history](images/temperature-history.jpg)
 
-A wall thermostat is the preferred temperature source. Otherwise the room summary uses available valve readings and labels the source. If only one of two valves provides a temperature, it says so. A missing temperature field does not prove that a valve stopped responding. The Cube can return cached values; a recent Cube poll does not prove a fresh radio measurement.
-
-If native valve targets or programmes disagree, the application shows a warning. Inspect the readings, then explicitly apply the intended room programme or target to synchronize them. Different opening percentages alone are normal.
-
-### Change a target or mode
-
-1. Open a room and adjust **Target °C**, or use the plus/minus buttons.
-2. Select **Heating mode**: Auto, Manual or Boost.
-3. Click **Apply target to room**. Review Activity for the result.
-
-Manual holds the requested target. Auto uses the weekly programme; an explicit Auto target lasts until its next scheduled change. Boost invokes the thermostat's native Boost behavior. A mode-only Manual/Boost change preserves the current common room target; if targets disagree, choose an explicit temperature.
-
-**Resume programme now** sends native Auto without reusing a stale target. Use it to end a manual hold or an already-started exception. If the Cube changes the room while you are editing, **Use latest values** resolves the conflict before another write.
-
-## Edit a weekly programme
-
-Choose **Schedules → Weekly schedule**, then a room in **Room programme**. All seven days appear on one graph. Different colours represent distinct programmes; matching days share a colour. The tiles use the same colours as the graph.
-
-![Weekly graph with matching day colours, selected points and destination rooms](images/weekly-schedule.png)
-
-### Select days
-
-- Click a day tile to select only that day.
-- Check other day tiles to include them in the edit. Read **Editing …** above the graph before changing values.
-- Click a coloured graph layer to select the days using that programme.
-- Selecting several different programmes does not merge them. Graph editing stays disabled until you explicitly copy a programme into the selected days.
-
-Matching colours are a visual grouping, not a permanent link. Editing Monday alone makes it different from the other days. No separate unlink/link operation is required.
-
-### Change time and temperature
-
-Drag a point to change its start time and temperature. Use the selected-point controls for exact values. The first period starts at midnight and the final period ends at 24:00.
-
-Keyboard users can focus a point and use the arrow keys: up/down changes temperature by 0.5°C; left/right moves a boundary by five minutes. Shift changes horizontal movement to thirty minutes. Delete/Backspace removes a selected point where allowed. **Add point** or double-clicking the graph adds a period. **Period values** exposes the tabular editor.
-
-Each day allows up to thirteen periods, five-minute boundaries and temperatures from 5–30°C in 0.5°C steps. Draft changes do not write to the Cube.
-
-### Make Wednesday match Monday again
-
-1. Click Wednesday so **Editing Wed** is shown.
-2. Under **Use programme from**, select Monday.
-3. Click **Replace Wed**.
-
-Only Wednesday changes. To replace several days, select those days first and check the names on the replacement button. To edit differing days together, use the same explicit replacement before editing their shared graph.
-
-### Undo, revert and apply
-
-**Undo** restores the previous whole-week draft. **Revert Wed edits** (or the other selected-day names) restores only those days to the last loaded/confirmed programme. Reverting Wednesday leaves a separate Tuesday edit intact.
-
-Select destination rooms in **Apply to rooms**, then click **Apply week to …**. A room containing two valves is a single destination. Activity distinguishes queueing, acceptance and readback verification. The revert baseline advances only after confirmed readback, or successful simulation in demo mode.
-
-A multi-command programme update is not atomic: some commands can succeed before another fails. After an uncertain/partial result, inspect Activity and reload current Cube state before deciding what to resend. A pre-write backup is saved locally.
-
-## Room groups
-
-Open **Schedules → Room groups**. Enter a group name, select its rooms and click **Save group**. **Plan this group** selects those rooms in the weekly editor. You can also choose a saved group in the destination selector and exception form.
-
-Groups are application shortcuts. They do not pair devices, change native Cube room assignments or permanently link room programmes. **Remove group** removes the shortcut, not the rooms or their schedules.
+Recording starts while the app runs, even with the browser closed. It cannot recover past temperatures. Files are capped at 16 MiB by default, enough for about 145 days for five rooms. Change the cap with `--history-mib 64` (1–256 MiB). Oldest chunks roll off automatically. See [history storage](HISTORY.md) for format and aggregation details.
 
 ## Temporary exceptions
 
-Open **Schedules → Exceptions** for a temporary target in selected rooms.
+**Schedules → Exceptions → New exception** creates a temporary room target using native Holiday mode. Select rooms, temperature, start and end; end times use thirty-minute steps. Future starts require the app to run. Once delivered, the thermostat handles expiry.
 
-![Exception form with temperature, start/end time and destination rooms](images/exceptions.png)
+**Resume programme now** ends a room override without resending its old target. Cancelling a future exception prevents dispatch; inspect Activity for anything already sent.
 
-1. Give the exception a name and temporary temperature.
-2. Keep **Start now** selected, or clear it and choose a future start.
-3. Set an end time on a :00 or :30 boundary.
-4. Select rooms or a group, then **Save exception**.
+![Temporary exception](images/exceptions.jpg)
 
-Inputs use the browser's timezone. The application converts the expiry to the configured Cube clock. Keep the app running for a future start; native Holiday mode handles expiry after delivery. Overlapping exceptions in the same room are rejected.
+## Settings
 
-Cancel a future exception with **Cancel exception**. Once submitted, use the room's **Resume programme now** control to end it early. “Active” means its command was confirmed; “completed” means a confirmed override reached its planned end. A missed or unverified delivery is not reported as successful. Holiday expiry itself is not independently verified by the application.
+Use the tabs within **Settings**:
 
-## Connection and clock settings
+- **Connection:** Cube discovery or a manual app connection address. This does not change the Cube’s own network configuration. Hardware DHCP/static writes are not supported; use a router DHCP reservation for a fixed address.
+- **Clock & timezone:** write UK, Central European or UTC clock/DST rules. The thin top bar shows reported Cube time and its read age. The advanced app-only IANA override changes interpretation without changing hardware; clear it before writing the Cube clock.
+- **Configuration:** download app connection settings, the timezone override, room groups and presets. Choose a file, review the preview and click **Restore configuration** to replace those settings. Imports must belong to the same Cube and contain valid room IDs. Pending commands must finish before connection changes.
 
-![Manual Cube connection, reported clock and native timezone selection](images/settings.png)
+Configuration files exclude schedules, exceptions, operations, logs, readings and history. Restore never schedules or replays heating commands. Older Cube/planner snapshot exports are diagnostic files and cannot be imported as configuration.
 
-### Find the Cube
+![Connection settings](images/settings.jpg)
 
-In **Settings → Connection**, choose **Automatic discovery** or **Manual IP or hostname**. **Find Cubes** searches the LAN; select a candidate when needed and **Save connection**. Manual addresses accept a hostname/IP and optional port (default 62910).
+![Configuration backup and restore](images/configuration.jpg)
 
-Automatic mode remembers the Cube's physical serial number and last known address. This prevents it silently selecting a different Cube after DHCP changes. Discovery usually cannot cross routed subnets, guest Wi-Fi isolation or Docker bridge networks; use a manual address when necessary. Connection changes are blocked while commands are pending.
+## Add a device
 
-These settings control how the application reaches the Cube. **Changing the Cube's own DHCP/static-address configuration is not implemented.** Use a router DHCP reservation for a stable IP.
+Choose **Add device** on Rooms, or **Settings → Devices**. Enter a name and select an existing room or create a new one. Click **Start pairing**, then put one device into pairing mode using its Boost/OK button (follow the device manual).
 
-### Set the Cube clock
+The window lasts sixty seconds and can be cancelled while listening. Existing-room valves receive the room programme and settings; new rooms keep the device’s own programme until you apply one. Room links and metadata are saved on the Cube. Status distinguishes detection, setup and confirmed readback.
 
-The header shows the Cube's reported local time, minute precision and read age. **Timezone on the Cube → Save Cube clock** writes current time and the selected UK, Central European or UTC DST rules. No clock changes are made automatically. Weekly programme times remain local clock times.
+Pairing needs radio usage below 80% and no pending commands. Writes pause during setup/verification. Incomplete or interrupted setup is shown explicitly; inspect Logs before **Retry device setup**. Pairing never restarts automatically. **Paired devices** lists valves, wall thermostats and contacts. Cube discovery finds controllers; pairing adds devices.
 
-The advanced **App timezone override** is different: it changes the application's interpretation and does not write the Cube. Prefer the detected native timezone unless you have a specific reason to override it.
+![Add device](images/pairing.jpg)
 
-## Diagnose a problem
+## Logs and troubleshooting
 
-Open **Logs** from the sidebar or header. The top panel shows connection state, address, poll timing, queue and radio allowance. The device table separates valid/invalid records, missing/retained measurements, battery warnings, raw flags and device errors.
+Choose **Logs** in the sidebar. **Logs** and **Devices** are separate tabs. Logs have their own scrollbars, a search field and a severity filter. Search messages, component names, device addresses or operation IDs. **Download logs** exports JSON lines. Device-specific links open the same log view with its filter filled in.
 
-![Diagnostics with per-valve status, measurement provenance and warning logs](images/diagnostics.png)
+The Devices tab shows received status, temperature provenance, timestamps and hardware flags. **Poll Cube** requests a read; it does not force fresh radio measurements. The app normally polls every twenty seconds.
 
-Use **Level** and **Filter logs** to find a device address, operation ID or message. **Download logs** exports JSON lines. **Poll Cube** requests another read; normal polling is every twenty seconds. Frequent polling does not force every thermostat to send a fresh measurement.
-
-| Symptom | What to check |
+| Symptom | Check |
 | --- | --- |
-| Cube disconnected | Power/network, manual IP/port, firewall and another app holding the Cube connection |
-| Discovery finds nothing | Same LAN/subnet; use a manual address across routed or Docker networks |
-| Temperature missing | Device table: omitted field versus invalid record/device error; do not infer radio failure from omission alone |
-| Old reading after a recent poll | Cube cache; inspect whether the value was included or retained and when it changed |
-| Low battery | Identify the exact valve in details and replace its batteries |
-| Different valve programmes/targets | Inspect room warning and explicitly apply the intended shared room settings |
-| Write blocked at high radio allowance | Wait for allowance to recover; writes are blocked at 90% or above |
-| Partial/rejected/uncertain command | Inspect Activity, logs and current Cube state before retrying |
-| Journal/settings/log file error | Check data-directory ownership, permissions and free disk space; inspect the displayed error |
-| Future exception did not start | Was the app running, Cube connected and queue healthy before its end time? |
+| Cannot open the app | Terminal output, process still running, correct port; default is 8080. |
+| Cube offline | Address, LAN reachability, another client using its connection; inspect Logs. |
+| No measured temperature | Some packets omit it. Check valid status, cached readings and actual error flags. |
+| Change not confirmed | Activity detail, radio allowance and later polls. Readback is checked for up to two minutes. |
+| History empty/failing | Wait for observations; check the selected range, disk space and `history` logs. |
+| Cannot restore configuration | Same Cube, valid file version/rooms, no pending commands, writable data directory. |
 
-### Activity states
+Logs retain 1,000 entries in memory and rotate local files at 1 MiB with one previous file. A multi-command write may partially succeed. After restart, attempted commands are marked interrupted rather than blindly replayed.
 
-| State | Meaning |
-| --- | --- |
-| Queued / sending | Durably queued or being processed |
-| Accepted | Cube acknowledged commands; readback is still pending |
-| Confirmed | Current cached Cube configuration matches the request |
-| Simulated | Applied only to demo devices |
-| Partial | Commands were stopped/rejected; some changes may have reached hardware |
-| Uncertain | Connection/acknowledgement failed after a possible write |
-| Unverified | Accepted but no matching readback within two minutes |
-| Interrupted | Restart prevented safe replay or verification |
-| Superseded | A newer write replaced an older expectation |
-| Failed | Operation could not complete; read the detail for whether dispatch occurred |
+![Searchable logs](images/logs.jpg)
 
-## Data, backup and upgrades
+![Device diagnostics](images/diagnostics.jpg)
 
-The executable is replaceable; configuration lives separately:
+## Data and upgrades
 
-| OS | Default directory |
-| --- | --- |
-| Linux | `$XDG_CONFIG_HOME/max-control`, normally `~/.config/max-control` |
-| macOS | `~/Library/Application Support/max-control` |
-| Windows | `%AppData%\max-control` |
+Default directories: Linux `~/.config/max-control` (or `$XDG_CONFIG_HOME/max-control`), macOS `~/Library/Application Support/max-control`, Windows `%AppData%\max-control`. Set `--data PATH` to choose another folder.
 
-Stop the process before replacing its executable. Keep the same data directory to retain settings, groups, exceptions and command history. **Download backup** exports the current Cube/planner snapshot for inspection. For a complete application backup, copy the stopped application's data directory, including settings, journal, planner, logs and pre-write backups. Automatic restore is not implemented.
+Stop the app before replacing the executable or copying the complete data directory. Keep that directory to preserve settings, groups, exceptions, logs, command recovery data and history. Configuration download is a smaller, settings-only export; binary history is not included. Pre-write snapshots are diagnostic and are not automatically restored to hardware.
 
-Definitely unsent queued commands may recover after restart when tied to the same Cube identity. Anything that might already have been sent is not blindly replayed. Review interrupted work before retrying. Do not run two processes against the same data directory, or reuse one directory for different physical Cubes.
-
-## Useful command-line options
-
-```sh
-./max-control-linux-amd64 --cube 192.0.2.10:62910
-./max-control-linux-amd64 --data ./my-heating-data
-./max-control-linux-amd64 --listen 127.0.0.1:8082
-./max-control-linux-amd64 --demo
-./max-control-linux-amd64 --version
-./max-control-linux-amd64 --licenses
-```
-
-Saved connection settings override the initial `--cube` value on later starts. `MAX_CUBE`, `MAX_DATA`, `MAX_LISTEN`, `MAX_CUBE_TIMEZONE` and `MAX_ALLOWED_HOST` provide environment defaults. `--allowed-host` permits named reverse-proxy hosts; it does not add authentication.
-
-Demo mode never connects to heating hardware. It defaults to a separate `demo` data subdirectory. An explicit `--data` path is used as-is, so keep it separate from your live data. Demo temperatures are synthetic.
-
-## Optional Docker
-
-The Docker builder uses Node 26 LTS to build the frontend and embeds it in the Go executable in temporary build stages. The final image contains the executable and writable `/data`; it does not run Node or Go toolchains. Compose stores application data in a volume and exposes the UI on host loopback. Supply `MAX_CUBE=192.0.2.10:62910` if discovery cannot cross the container network.
-
-## Access and limitations
-
-Keep the default loopback listener for local use. There are no accounts or built-in TLS. Remote access needs an authenticated reverse proxy; do not expose the app or Cube directly to the public internet.
-
-This version does not pair/unpair devices, write hardware DHCP/static settings, provide advanced valve calibration, store temperature history or automatically restore backups. It is independent of eQ-3/ELV and was generated using OpenAI Codex under maintainer direction. See [architecture](ARCHITECTURE.md), [testing](TESTING.md) and [security](../SECURITY.md).
+For development, builds, supported platforms and security, see the [README](../README.md), [architecture](ARCHITECTURE.md) and [testing guide](TESTING.md).
