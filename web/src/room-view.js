@@ -37,9 +37,10 @@ export function readTableView() {
   return {
     version: 2,
     sort:
-      keys.includes(value?.sort) && value.sort !== 'actions'
+      (keys.includes(value?.sort) || value?.sort === 'manual') &&
+      value.sort !== 'actions'
         ? value.sort
-        : 'name',
+        : 'manual',
     descending: value?.descending === true,
     visible: [...new Set(['name', 'actions', ...visible])],
     widths: Object.fromEntries(

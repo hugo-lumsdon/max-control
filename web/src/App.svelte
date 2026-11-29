@@ -1,6 +1,8 @@
 <script>
   import { tabKeydown } from './tabs.js';
   import { onMount } from 'svelte';
+  import WeeklyScheduleControls from './WeeklyScheduleControls.svelte';
+  import { programmeKey, matchingRoomIds } from './programmes.js';
   import CubeClock from './CubeClock.svelte';
   import PresetControls from './PresetControls.svelte';
   import Diagnostics from './Diagnostics.svelte';
@@ -9,7 +11,25 @@
   import CubeSettings from './CubeSettings.svelte';
   import Exceptions from './Exceptions.svelte';
   import RoomGroups from './RoomGroups.svelte';
-  import RoomCard from './RoomCard.svelte';
+  import RoomLayoutCards from './RoomLayoutCards.svelte';
+  import RoomLayoutControls from './RoomLayoutControls.svelte';
+  import {
+    readRoomLayout,
+    saveRoomLayout,
+    orderedRooms,
+  } from './room-layout.js';
+  let roomLayout = { groups: [], order: [], placements: {} },
+    layoutCube = '';
+  $: if (state.serial && state.serial !== layoutCube) {
+    roomDrafts.clear();
+    layoutCube = state.serial;
+    roomLayout = readRoomLayout(layoutCube);
+  }
+  function updateRoomLayout(value) {
+    roomLayout = value;
+    saveRoomLayout(layoutCube, value);
+  }
+  $: arrangedRooms = orderedRooms(roomViews, roomLayout);
   import RoomTable from './RoomTable.svelte';
   import { readRoomView, saveRoomView } from './room-view.js';
   let roomView = readRoomView();
@@ -27,7 +47,7 @@
   let roomTab = 'rooms',
     roomFilter = '',
     roomSearch = '';
-  $: visibleRooms = roomViews.filter(
+  $: visibleRooms = arrangedRooms.filter(
     (room) =>
       (!roomFilter || String(room.id) === String(roomFilter)) &&
       room.name.toLowerCase().includes(roomSearch.toLowerCase()),
@@ -64,7 +84,19 @@
     graphLayers = [],
     baseline = [];
   let planner = { groups: [], exceptions: [] },
-    applyRooms = [];
+    applyRooms = [],
+    weekId = '';
+  $: weeklyPresets = (planner.presets || []).filter(
+    (item) => item.kind !== 'day',
+  );
+  $: namedWeek =
+    weeklyPresets.find((item) => item.id === weekId) ||
+    (!currentRoom?.scheduleMixed &&
+      weeklyPresets.find(
+        (item) =>
+          programmeKey(item.schedule) &&
+          programmeKey(item.schedule) === programmeKey(baseline),
+      ));
   let state = { rooms: [], devices: [], operations: [], connected: false },
     selected = null,
     page = 'schedules',
@@ -75,10 +107,18 @@
     busy = false,
     dirty = false,
     now = new Date();
-  $: if (page === 'schedules' && draft.length === 0 && thermostats.length > 0) {
+  $: if (
+    page === 'schedules' &&
+    planner.presets &&
+    draft.length === 0 &&
+    thermostats.length > 0
+  ) {
     loadSchedule(roomViews.find((room) => room.controller).controller);
     selected = roomViews.find((room) => room.controller).controller.address;
-    applyRooms = [roomViews.find((room) => room.controller).controller.roomId];
+    applyRooms = initialRooms(
+      draft,
+      roomViews.find((room) => room.controller).controller.roomId,
+    );
   }
   $: roomViews = buildRooms(state.rooms, state.devices);
   $: currentRoom = roomViews.find((room) =>
@@ -154,11 +194,21 @@
     if (dirty && !confirm('Discard your unsaved schedule changes?')) return;
     loadSchedule(room.controller);
     selected = room.controller.address;
-    applyRooms = [room.id];
+    applyRooms = initialRooms(room.controller.schedule, room.id);
     go('schedules');
+  }
+  function initialRooms(week, sourceRoom) {
+    return weeklyPresets.some(
+      (item) =>
+        programmeKey(item.schedule) === programmeKey(week) &&
+        programmeKey(week),
+    )
+      ? matchingRoomIds(roomViews, week)
+      : [sourceRoom];
   }
   function loadSchedule(d) {
     pendingWeek = null;
+    weekId = '';
     baseline = structuredClone(d.schedule || []);
     graphSelection = [graphDay];
     graphLayers = [];
@@ -237,16 +287,33 @@
     page = 'schedules';
   }
   function loadPreset(preset) {
-    if (dirty && !confirm('Replace your unsaved week with this preset?'))
+    const dayPreset = preset.kind === 'day';
+    if (dayPreset && !graphSelection.length) return false;
+    if (
+      !dayPreset &&
+      dirty &&
+      !confirm('Replace your unsaved week with this saved schedule?')
+    )
       return false;
     graphHistory = [...graphHistory.slice(-29), structuredClone(draft)];
-    draft = structuredClone(preset.schedule);
+    if (dayPreset) {
+      graphDay = graphSelection[0];
+      draft = draft.map((day, index) =>
+        graphSelection.includes(index) ? structuredClone(preset.periods) : day,
+      );
+    } else {
+      draft = structuredClone(preset.schedule);
+      weekId = preset.id;
+      applyRooms = matchingRoomIds(roomViews, preset.schedule);
+      graphDay = 2;
+      graphSelection = [2];
+    }
     graphLayers = [];
-    graphDay = 2;
-    graphSelection = [2];
     graphPoint = 0;
     dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
-    notice = 'Preset loaded into the draft. Choose rooms and apply when ready.';
+    notice = dayPreset
+      ? 'Day pattern loaded into selected days. Apply the week when ready.'
+      : 'Weekly schedule loaded into the draft. Choose rooms and apply when ready.';
     return true;
   }
   function sourceWeek(address) {
@@ -334,6 +401,9 @@
     </nav>
     <div class="sidebar-bottom">
       <div class="cube-mini">
+        <span class="cube-symbol" title="MAX! Cube">
+          <Icon name="cube" size={24} />
+        </span>
         <div>
           <strong>MAX! Cube</strong><small>
             {state.demo ? 'Simulator' : state.serial || 'Connecting…'}
@@ -458,6 +528,11 @@
                   </option>
                 </select>
               </label>
+              <RoomLayoutControls
+                rooms={roomViews}
+                layout={roomLayout}
+                onChange={updateRoomLayout}
+              />
               <input
                 type="search"
                 aria-label="Search rooms"
@@ -468,6 +543,7 @@
             <div class="room-presentation">
               {#if roomView.mode === 'table'}
                 <RoomTable
+                  layout={roomLayout}
                   operations={state.operations}
                   drafts={roomDrafts}
                   rooms={visibleRooms}
@@ -477,17 +553,18 @@
                   onProgramme={openProgramme}
                 />
               {:else}
-                <div class="room-grid">
-                  {#each visibleRooms as room (room.id)}<RoomCard
-                      operations={state.operations}
-                      drafts={roomDrafts}
-                      {room}
-                      connected={state.connected && !pairingActive}
-                      onReload={refresh}
-                      onLogs={showDeviceLogs}
-                      onProgramme={() => openProgramme(room)}
-                    />{/each}
-                </div>
+                <RoomLayoutCards
+                  rooms={visibleRooms}
+                  allRooms={roomViews}
+                  layout={roomLayout}
+                  onChange={updateRoomLayout}
+                  connected={state.connected && !pairingActive}
+                  operations={state.operations}
+                  drafts={roomDrafts}
+                  onReload={refresh}
+                  onLogs={showDeviceLogs}
+                  onProgramme={openProgramme}
+                />
               {/if}
             </div>
             {#if state.rooms.length && !visibleRooms.length}<p class="empty">
@@ -521,33 +598,37 @@
             {#if dirty}<span class="pill unsaved">Unsaved changes</span>{/if}
           </div>
           <div class="schedule-source">
-            <PresetControls
-              presets={planner.presets || []}
+            <WeeklyScheduleControls
+              presets={weeklyPresets}
+              rooms={roomViews}
+              selectedId={namedWeek?.id || ''}
+              sourceAddress={currentRoom?.controller?.address || selected}
               schedule={draft}
               disabled={scheduleBusy}
-              onReload={refresh}
               onLoad={loadPreset}
-            />
-            <label for="source-week">Room</label><select
-              id="source-week"
-              aria-label="Room programme"
-              value={currentRoom?.controller?.address || selected}
-              onchange={(e) => {
-                if (!sourceWeek(e.target.value)) e.target.value = selected;
+              onSource={sourceWeek}
+              onReload={refresh}
+              onSaved={(saved) => {
+                weekId = saved.id;
+                if (saved.schedule && !dirty)
+                  applyRooms = matchingRoomIds(roomViews, saved.schedule);
               }}
-            >
-              {#each roomViews.filter((room) => room.controller) as room}<option
-                  value={room.controller.address}
-                >
-                  {room.name}
-                </option>{/each}
-            </select>
+            />
             <details class="destination-menu">
               <summary>
-                {applyRooms.length} room{applyRooms.length === 1 ? '' : 's'}
+                Rooms · {applyRooms.length
+                  ? state.rooms
+                      .filter((room) => applyRooms.includes(room.id))
+                      .map((room) => room.name)
+                      .join(', ')
+                  : 'Choose…'}
               </summary>
               <div class="destination-panel">
-                <h2>Apply to rooms</h2>
+                <h2>Rooms using this week</h2>
+                <p class="hint">
+                  Ticks select rooms for Apply. Unchecked rooms keep their
+                  current programme.
+                </p>
                 {#if planner.groups.length}<label for="target-group">
                     Choose a group
                   </label><select
@@ -599,7 +680,8 @@
           </div>{/if}
         <div class="planner-layout">
           <div>
-            {#if draft.length === 7}{#key editingAddress}<WeeklyEditor
+            {#if draft.length === 7}{#key editingAddress}
+                <WeeklyEditor
                   {baseline}
                   bind:selectedDays={graphSelection}
                   bind:layerHistory={graphLayers}
@@ -611,7 +693,16 @@
                   onChange={() =>
                     (dirty =
                       JSON.stringify(draft) !== JSON.stringify(baseline))}
-                />{/key}{#if !validSchedule}<p class="validation">
+                >
+                  <PresetControls
+                    bind:selectedDays={graphSelection}
+                    presets={planner.presets || []}
+                    schedule={draft}
+                    disabled={scheduleBusy}
+                    onReload={refresh}
+                    onLoad={loadPreset}
+                  />
+                </WeeklyEditor>{/key}{#if !validSchedule}<p class="validation">
                   Use 5–30°C in half-degree steps. Each day must have increasing
                   five-minute boundaries and finish at 24:00.
                 </p>{/if}{:else}<div class="empty">

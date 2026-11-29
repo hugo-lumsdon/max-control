@@ -12,7 +12,7 @@ import (
 func TestPresetsExamplesCRUDAndRestartWithoutHardwareWrites(t *testing.T) {
 	h, c, dir := apiFixture(t)
 	initial := decodeResponse[planner.Data](t, call(t, h, "GET", "/api/planner", nil, 200))
-	if len(initial.Presets) != 3 {
+	if len(initial.Presets) != 6 {
 		t.Fatal("missing shipped examples")
 	}
 	example := initial.Presets[0]
@@ -26,7 +26,7 @@ func TestPresetsExamplesCRUDAndRestartWithoutHardwareWrites(t *testing.T) {
 	saved.Name = "My weekdays"
 	updated := decodeResponse[planner.Preset](t, call(t, h, "POST", "/api/presets", saved, 200))
 	reopened, err := planner.New(dir, c)
-	if err != nil || !reflect.DeepEqual(reopened.Snapshot().Presets[3], updated) {
+	if err != nil || !reflect.DeepEqual(reopened.Snapshot().Presets[6], updated) {
 		t.Fatal("preset not persisted", err)
 	}
 	if len(c.Snapshot().Operations) != 0 {

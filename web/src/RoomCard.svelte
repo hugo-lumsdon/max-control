@@ -14,6 +14,9 @@
   export let onReload = async () => {},
     onLogs = () => {},
     onProgramme = () => {};
+  export let onMoveStart = null,
+    onMoveEnd = () => {},
+    onMoveBefore = null;
   // Drafts belong to a room, not to its current presentation or controller.
   let controls =
       drafts.get(room.id) ||
@@ -76,8 +79,35 @@
   }
 </script>
 
-<section class="room-card compact-room" aria-label={room.name}>
+<section
+  class="room-card compact-room"
+  aria-label={room.name}
+  ondragover={(event) => {
+    if (onMoveBefore) event.preventDefault();
+  }}
+  ondrop={(event) => {
+    if (onMoveBefore) {
+      event.preventDefault();
+      event.stopPropagation();
+      onMoveBefore();
+    }
+  }}
+>
   <div class="room-title">
+    {#if onMoveStart}<button
+        class="room-move-handle"
+        draggable="true"
+        aria-label={`Move ${room.name}`}
+        title="Drag to reorder; Layout also has keyboard controls"
+        ondragstart={(event) => {
+          event.dataTransfer.effectAllowed = 'move';
+          event.dataTransfer.setData('text/plain', String(room.id));
+          onMoveStart();
+        }}
+        ondragend={onMoveEnd}
+      >
+        <Icon name="move" size={12} />
+      </button>{/if}
     <h2 title={room.name}>{room.name}</h2>
     <span>{room.valves} valve{room.valves === 1 ? '' : 's'}</span><button
       class="room-programme"

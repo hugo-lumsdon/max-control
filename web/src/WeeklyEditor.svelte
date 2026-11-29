@@ -368,6 +368,7 @@
       </strong><span>Same colour, same programme</span>
     </div>
     <div class="graph-tools">
+      <slot />
       <button
         class="secondary"
         disabled={!history.length || disabled}

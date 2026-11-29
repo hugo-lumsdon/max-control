@@ -2,6 +2,8 @@
   export let name = 'rooms';
   export let size = 18;
   const paths = {
+    move: 'M8 5h.01M16 5h.01M8 12h.01M16 12h.01M8 19h.01M16 19h.01',
+    cube: 'M3 7l9-4 9 4v11l-9 4-9-4V7Zm0 0 9 4 9-4M12 11v11M6 13v2m3-1v2M15 14h3m-3 3h3',
     rooms: 'M3 10.5 12 3l9 7.5M5 9v12h5v-7h4v7h5V9',
     schedule:
       'M5 3v4m14-4v4M3 10h18M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2m2 9h3m4 0h3m-10 4h3',

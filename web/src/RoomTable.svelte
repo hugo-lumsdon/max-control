@@ -1,10 +1,12 @@
 <script>
   import { readTableView, saveTableView } from './room-view.js';
+  import { layoutSections } from './room-layout.js';
   import RoomTableRow from './RoomTableRow.svelte';
   import { tableColumns, defaultColumns, roomValue } from './room-table.js';
   export let rooms = [],
     connected = false;
   export let operations = [];
+  export let layout = { groups: [], order: [], placements: {} };
   export let drafts = new Map();
   export let onReload = async () => {};
   export let onLogs = () => {};
@@ -17,7 +19,12 @@
   );
   // Missing values stay last in either direction; numeric temperatures sort numerically.
   $: sorted = [...rooms].sort((a, b) => {
-    const value = (room) => roomValue(room, view.sort);
+    if (view.sort === 'manual') return 0;
+    const value = (room) =>
+      view.sort === 'floor'
+        ? layout.groups.find((group) => group.id === layout.placements[room.id])
+            ?.name || ''
+        : roomValue(room, view.sort);
     const left = value(a),
       right = value(b);
     if (left == null || right == null)
@@ -31,7 +38,7 @@
   function sort(key) {
     view = {
       ...view,
-      sort: key,
+      sort: view.sort === key && view.descending ? 'manual' : key,
       descending: view.sort === key && !view.descending,
     };
   }
@@ -83,6 +90,12 @@
             })}
         >
           Reset columns
+        </button><button
+          class="text-button"
+          onclick={() =>
+            (view = { ...view, sort: 'manual', descending: false })}
+        >
+          Use card order
         </button>
       </div>
       {#each tableColumns as column}<label>
@@ -149,16 +162,26 @@
         </tr>
       </thead>
       <tbody>
-        {#each sorted as room (room.id)}<RoomTableRow
-            {room}
-            {columns}
-            {connected}
-            {operations}
-            {drafts}
-            {onReload}
-            {onLogs}
-            onProgramme={() => onProgramme(room)}
-          />{/each}
+        {#each layoutSections(sorted, layout) as section}
+          {#if layout.groups.length && section.rooms.length}<tr
+              class="table-layout-heading"
+            >
+              <th colspan={columns.length} scope="rowgroup">{section.name}</th>
+            </tr>{/if}
+          {#each section.rooms as room (room.id)}<RoomTableRow
+              {room}
+              {columns}
+              floor={layout.groups.find(
+                (group) => group.id === layout.placements[room.id],
+              )?.name || 'Other rooms'}
+              {connected}
+              {operations}
+              {drafts}
+              {onReload}
+              {onLogs}
+              onProgramme={() => onProgramme(room)}
+            />{/each}
+        {/each}
       </tbody>
     </table>
   </div>

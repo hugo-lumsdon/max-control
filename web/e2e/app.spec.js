@@ -282,9 +282,11 @@ test('two valves have one programme and separate missing-reading and battery det
     await route.fulfill({ response, json: snapshot });
   });
   await page.reload();
-  await expect(page.getByLabel('Room programme').locator('option')).toHaveCount(
-    4,
-  );
+  await expect(
+    page
+      .getByLabel('Weekly schedule', { exact: true })
+      .locator('optgroup option'),
+  ).toHaveCount(4);
   await filterRoom(page, 'Living room');
   await expect(page.getByText('2 valves', { exact: true })).toBeVisible();
   await expect(
@@ -420,7 +422,9 @@ test('external room changes block a stale target until latest values are chosen'
     page.getByRole('spinbutton', { name: 'Target temperature' }),
   ).toHaveValue('19');
   await navigation(page, 'Schedules').click();
-  await expect(page.getByLabel('Room programme')).toHaveValue('abcdef');
+  await expect(page.getByLabel('Weekly schedule', { exact: true })).toHaveValue(
+    'abcdef',
+  );
 });
 
 test('dragging a graph point updates the draft and Undo restores it', async ({
@@ -688,32 +692,26 @@ test('presets load as drafts, save edits and survive reload without hardware wri
   request,
   app,
 }) => {
-  await page.getByText('Presets', { exact: true }).click();
   await page
-    .getByLabel('Saved preset')
+    .getByLabel('Weekly schedule', { exact: true })
     .selectOption({ label: 'Weekend daytime' });
-  await page
-    .getByRole('button', { name: 'Load into editor', exact: true })
-    .click();
   await expect(
     page.getByText('Unsaved changes', { exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Edit Saturday only' }).click();
   await pointTemperature(page).fill('18');
-  await page.getByText('Presets', { exact: true }).click();
-  await page.getByLabel('Preset name').fill('My weekends');
+  await page.getByText('Save…', { exact: true }).click();
   await page
-    .getByRole('button', { name: 'Save as new preset', exact: true })
-    .click();
+    .getByLabel('Weekly schedule name', { exact: true })
+    .fill('My weekends');
+  await page.getByRole('button', { name: 'Save as new…', exact: true }).click();
   await expect(
-    page.getByRole('status').filter({ hasText: 'Preset saved.' }),
+    page.getByRole('status').filter({ hasText: 'Weekly schedule saved.' }),
   ).toBeVisible();
   await page.reload();
-  await page.getByText('Presets', { exact: true }).click();
-  await page.getByLabel('Saved preset').selectOption({ label: 'My weekends' });
   await page
-    .getByRole('button', { name: 'Load into editor', exact: true })
-    .click();
+    .getByLabel('Weekly schedule', { exact: true })
+    .selectOption({ label: 'My weekends' });
   await page.getByRole('button', { name: 'Edit Saturday only' }).click();
   await expect(pointTemperature(page)).toHaveValue('18');
   const config = await (await request.get(`${app.url}/api/backup`)).json();
@@ -731,8 +729,12 @@ test('room filters keep controls on the combined screen and open only the shared
   await page
     .getByRole('button', { name: 'Edit Kitchen programme', exact: true })
     .click();
-  await expect(page.getByLabel('Room programme')).toHaveValue('000002');
-  await page.getByLabel('Room programme').selectOption('000003');
+  await expect(page.getByLabel('Weekly schedule', { exact: true })).toHaveValue(
+    '000002',
+  );
+  await page
+    .getByLabel('Weekly schedule', { exact: true })
+    .selectOption('000003');
   await page.locator('.destination-menu > summary').click();
   await expect(
     page
@@ -989,4 +991,150 @@ test('Boost duration is saved to valves and the small countdown survives reload'
   await page.getByRole('tab', { name: 'Valve details', exact: true }).click();
   await expect(timer).toBeVisible();
   expect((await state(request, app)).operations[0].mode).toBe('boost');
+});
+
+test('named weeks use room ticks without membership tables or alphabet groups', async ({
+  page,
+  request,
+  app,
+}) => {
+  const snapshot = await state(request, app);
+  const week = await request.post(`${app.url}/api/presets`, {
+    data: {
+      kind: 'week',
+      name: 'Home routine',
+      schedule: snapshot.devices[0].schedule,
+    },
+  });
+  const saved = await week.json();
+  // A mixed room must not be silently treated as fully assigned.
+  await page.route('**/api/state', async (route) => {
+    const response = await route.fetch(),
+      snapshot = await response.json();
+    const extra = structuredClone(snapshot.devices[0]);
+    extra.address = 'abcdef';
+    extra.schedule[0][0].temperature = 22;
+    snapshot.devices.push(extra);
+    await route.fulfill({ response, json: snapshot });
+  });
+  await page.reload();
+  await page
+    .getByLabel('Weekly schedule', { exact: true })
+    .selectOption(`week:${saved.id}`);
+  await expect(
+    page.getByRole('table', { name: 'Weekly schedules and room valves' }),
+  ).toHaveCount(0);
+  await expect(page.locator('.programme-letter')).toHaveCount(0);
+  await page.locator('.destination-menu summary').click();
+  await expect(
+    page.getByRole('checkbox', { name: 'Living room', exact: true }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole('checkbox', { name: 'Kitchen', exact: true }),
+  ).toBeChecked();
+  await page
+    .getByRole('checkbox', { name: 'Living room', exact: true })
+    .check();
+  await expect(
+    page.getByRole('button', { name: 'Apply week to 4 rooms', exact: true }),
+  ).toBeVisible();
+  expect((await state(request, app)).operations).toHaveLength(0);
+  await page.locator('.destination-menu summary').click();
+  await expect(
+    page.locator('.graph-editor').getByText('Day presets', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator('.schedule-source').getByText('Day presets', { exact: true }),
+  ).toHaveCount(0);
+});
+
+test('day templates build weekdays and weekends before saving a named whole week', async ({
+  page,
+  request,
+  app,
+}) => {
+  await page.getByText('Day presets', { exact: true }).click();
+  await page.getByRole('button', { name: 'Mon–Fri', exact: true }).click();
+  await page
+    .getByLabel('Day preset', { exact: true })
+    .selectOption({ label: 'Morning & evening' });
+  await page
+    .getByRole('button', { name: 'Apply to selected days', exact: true })
+    .click();
+  await page.getByText('Day presets', { exact: true }).click();
+  await page.getByRole('button', { name: 'Sat–Sun', exact: true }).click();
+  await page
+    .getByLabel('Day preset', { exact: true })
+    .selectOption({ label: 'Daytime' });
+  await page
+    .getByRole('button', { name: 'Apply to selected days', exact: true })
+    .click();
+  await page.getByText('Save…', { exact: true }).click();
+  await page
+    .getByLabel('Weekly schedule name', { exact: true })
+    .fill('Home routine');
+  await page.getByRole('button', { name: 'Save as new…', exact: true }).click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Weekly schedule saved.' }),
+  ).toBeVisible();
+  const data = await (await request.get(`${app.url}/api/planner`)).json();
+  const saved = data.presets.find((preset) => preset.name === 'Home routine');
+  expect(saved.kind).toBe('week');
+  expect(saved.schedule).toHaveLength(7);
+  for (const day of [2, 3, 4, 5, 6]) {
+    expect(saved.schedule[day]).toHaveLength(5);
+    expect(saved.schedule[day][2].temperature).toBe(16);
+  }
+  for (const day of [0, 1]) {
+    expect(saved.schedule[day]).toHaveLength(3);
+    expect(saved.schedule[day][1].temperature).toBe(21);
+  }
+  expect((await state(request, app)).operations).toHaveLength(0);
+});
+
+test('named layout sections and manual order persist across cards and table', async ({
+  page,
+  request,
+  app,
+}) => {
+  await navigation(page, 'Rooms').click();
+  await page.getByText('Layout', { exact: true }).click();
+  await page
+    .getByLabel('New section name', { exact: true })
+    .fill('Ground floor');
+  await page.getByRole('button', { name: 'Add section', exact: true }).click();
+  await page
+    .getByLabel('Section for Living room', { exact: true })
+    .selectOption({ label: 'Ground floor' });
+  await page
+    .getByLabel('Section for Kitchen', { exact: true })
+    .selectOption({ label: 'Ground floor' });
+  await page
+    .getByRole('button', { name: 'Move Kitchen up', exact: true })
+    .click();
+  await page.getByText('Layout', { exact: true }).click();
+  const section = page.getByRole('region', {
+    name: 'Ground floor',
+    exact: true,
+  });
+  await expect(section.locator('.room-card h2').first()).toHaveText('Kitchen');
+  // A real pointer drag moves a card into another section and inserts it
+  // before the destination, rather than merely testing the layout helpers.
+  await page.getByRole('button', { name: 'Move Office', exact: true }).dragTo(
+    section.locator('.room-card').filter({
+      has: page.getByRole('heading', { name: 'Kitchen', exact: true }),
+    }),
+  );
+  await expect(section.locator('.room-card')).toHaveCount(3);
+  await expect(section.locator('.room-card h2').first()).toHaveText('Office');
+  await page.reload();
+  await navigation(page, 'Rooms').click();
+  await expect(section.locator('.room-card h2').first()).toHaveText('Office');
+  await page.getByLabel('Room display', { exact: true }).selectOption('table');
+  const table = page.getByRole('table', { name: 'Room temperatures' });
+  await expect(
+    table.getByRole('rowheader', { name: 'Ground floor', exact: true }),
+  ).toBeVisible();
+  await expect(page.locator('.room-card')).toHaveCount(0);
+  expect((await state(request, app)).operations).toHaveLength(0);
 });

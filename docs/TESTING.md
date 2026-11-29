@@ -27,7 +27,7 @@ For one browser: `npm run test:e2e -- --project=chromium`. For the browser repor
 
 ## Coverage
 
-**94 Go test functions**, one fuzz target, **16 JavaScript tests**, and **31 browser scenarios across Chromium, Firefox and WebKit** (93 executions).
+**96 Go test functions**, one fuzz target, **20 JavaScript tests**, and **34 browser scenarios across Chromium, Firefox and WebKit** (102 executions).
 
 | Area | Checks |
 | --- | --- |
@@ -35,7 +35,7 @@ For one browser: `npm run test:e2e -- --project=chromium`. For the browser repor
 | Planner | Groups, presets, copy ownership, exceptions, overlap, persistence and failed-restore rollback |
 | History | Disk cap, chunk eviction, restart, checksums, partial tails, gaps, aggregation and I/O failures |
 | API | Validation, CRUD, backup/restore, exports, storage errors and Host/Origin protections |
-| Browser | Graph editing/undo, inline room controls, filters, presets, exceptions, conflicts, downloads, tabs and scrolling |
+| Browser | Graph editing/undo, day/weekly presets, named-week room ticks, drag ordering/floors, inline controls, conflicts, downloads, tabs and scrolling |
 
 Use the coverage commands above for current statement coverage. Browser subprocess execution is not included in unit coverage.
 
