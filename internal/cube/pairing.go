@@ -233,6 +233,8 @@ func (c *Client) runPairing(cancel <-chan struct{}) {
 	}
 	// x may reply with N or A. The following command reader waits for its own
 	// response type, so an inclusion reply cannot be mistaken for an S acknowledgement.
+	// Detection may take the full minute, beyond the initial inclusion deadline.
+	_ = conn.SetWriteDeadline(time.Now().Add(4 * time.Second))
 	_, err = conn.Write([]byte("x:\r\n"))
 	if err == nil {
 		err = c.configurePaired(conn, reader, device)

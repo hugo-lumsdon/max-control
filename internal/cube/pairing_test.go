@@ -188,6 +188,8 @@ func TestPairingTransportAssignsLinksAndCopiesOnlyNewValve(t *testing.T) {
 					line := scan.Text()
 					switch {
 					case strings.HasPrefix(line, "n:"):
+						// Detection can arrive after the inclusion write deadline expires.
+						time.Sleep(4100 * time.Millisecond)
 						mu.Lock()
 						included = true
 						mu.Unlock()
@@ -234,7 +236,7 @@ func TestPairingTransportAssignsLinksAndCopiesOnlyNewValve(t *testing.T) {
 	}()
 	c := New(listener.Addr().String(), t.TempDir(), false)
 	c.pairingPause = 0
-	c.pairingWindow = 2 * time.Second
+	c.pairingWindow = 6 * time.Second
 	if err = c.refresh(); err != nil {
 		t.Fatal(err)
 	}

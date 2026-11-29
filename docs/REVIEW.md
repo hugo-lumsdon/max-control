@@ -7,6 +7,7 @@ The application is a local replacement for the original MAX! Java software. Its 
 - Removed separate room pages and duplicate schedule editors. Combined room cards have quick controls, filtering, warnings and expandable valve details.
 - Removed duplicate top-bar navigation. Related screens use body tabs; logs, device tables and activity have bounded scrolling areas.
 - Added timed pairing with room assignment, linked-device setup, readback verification and explicit recovery. Tests use a fake Cube and simulator; a new physical-device pairing still needs hardware validation.
+- Reset the pairing write deadline after device detection; a delayed fake-Cube response covers detection beyond the initial four-second write timeout.
 - Added editable weekly presets. Loading/saving changes only drafts; room application is explicit.
 - Replaced the snapshot-only download with settings-only backup/restore in Settings. Imports exclude operations and exceptions, validate Cube identity and roll back planner changes if settings fail.
 - Split Cube transport, ingestion, commands and simulator into focused files. Separated HTTP boundary handling and history queries. Added comments for ownership, locking, units and recovery.
