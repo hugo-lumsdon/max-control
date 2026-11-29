@@ -18,6 +18,10 @@ Try `--demo` without connecting to hardware. Demo data uses a separate subdirect
 
 **Rooms** shows measured temperature, reported target and status. A wall thermostat supplies the room measurement when available; otherwise available valve readings are averaged. Missing measurements do not mean a valve has failed. Radio errors are shown only when the Cube reports them.
 
+### Temperature age
+
+Rooms and valve details show the last reported temperature with a small age indicator. New values appear automatically. For an average, the age belongs to the oldest contributing reading. Repeated Cube replies cannot prove a fresh radio measurement, so the age advances until a different temperature is observed. Temperatures are kept only in memory during the current run; startup does not reload old readings from disk. A dash means no temperature has been reported.
+
 A room has one programme, target and mode, including rooms with several valves. Edit the target or the **Auto / Manual** toggle, then choose **Set** (or press Enter). Set appears only for unsent changes. Warnings sit beside the measured temperature. Fixed-size cards never scroll internally; footer tabs show Control or one valve’s details.
 
 **View** switches between Cards and Table. The table has inline room controls; click a room name for valve details. **Columns** selects reported fields, including individual valve values, identifiers, warnings and timestamps. Click headings to sort; drag column edges (or focus an edge and use arrow keys) to resize. View, columns, widths and sorting are remembered in this browser. Unsent edits survive switching views.
@@ -128,7 +132,7 @@ The Devices tab shows received status, temperature provenance, timestamps and ha
 | --- | --- |
 | Cannot open the app | Terminal output, process still running, correct port; default is 8080. |
 | Cube offline | Address, LAN reachability, another client using its connection; inspect Logs. |
-| No measured temperature | Some packets omit it. Check valid status, cached readings and actual error flags. |
+| No measured temperature | Some packets omit it. Wait for a temperature report; check valid status and actual error flags. |
 | Change not confirmed | Activity detail, radio allowance and later polls. Readback is checked for up to two minutes. |
 | History empty/failing | Wait for observations; check the selected range, disk space and `history` logs. |
 | Cannot restore configuration | Same Cube, valid file version/rooms, no pending commands, writable data directory. |

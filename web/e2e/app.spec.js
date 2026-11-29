@@ -1215,3 +1215,34 @@ test('optional point names persist with weeks and days and stay out of hardware 
       .every((point) => !('name' in point)),
   ).toBe(true);
 });
+
+test('temperature observations appear automatically and age without a reload', async ({
+  page,
+}) => {
+  let reading = null;
+  let observed = '';
+  await page.route('**/api/state', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    for (const device of data.devices) {
+      device.actual = reading;
+      device.actualUpdated = observed;
+    }
+    await route.fulfill({ response, json: data });
+  });
+  await filterRoom(page, 'Living room');
+  // A fresh run has no stored temperatures to display.
+  await expect(page.getByLabel(/Last reported temperature:/)).toHaveCount(0);
+  reading = 22.3;
+  observed = new Date(Date.now() - 120000).toISOString();
+  await expect(
+    page.getByLabel('Last reported temperature: 2m ago'),
+  ).toBeVisible();
+  await expect(page.locator('.room-reading strong')).toContainText('22.3');
+  reading = 22.7;
+  observed = new Date().toISOString();
+  await expect(page.locator('.room-reading strong')).toContainText('22.7');
+  await expect(
+    page.getByLabel(/Last reported temperature: \ds ago/),
+  ).toBeVisible();
+});

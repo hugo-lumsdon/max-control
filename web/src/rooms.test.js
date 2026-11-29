@@ -41,3 +41,26 @@ test('one missing valve measurement is disclosed and never averaged as zero', ()
   assert.equal(room.measurement, '1 of 2 valve temperatures available');
   assert.equal(room.members[1].actual, null);
 });
+
+test('room age follows the oldest contributing reading, preferring a wall thermostat', () => {
+  const early = '2026-11-29T10:00:00Z';
+  const late = '2026-11-29T11:00:00Z';
+  const units = [
+    { ...valve('a', 19), actualUpdated: early },
+    { ...valve('b', 21), actualUpdated: late },
+  ];
+  const rooms = [{ id: 1, name: 'Room' }];
+  assert.equal(
+    buildRooms(rooms, units)[0].actualUpdated,
+    new Date(early).toISOString(),
+  );
+  units.push({ ...valve('wall', 22), type: 3, actualUpdated: late });
+  assert.equal(
+    buildRooms(rooms, units)[0].actualUpdated,
+    new Date(late).toISOString(),
+  );
+  assert.equal(
+    buildRooms(rooms, [valve('empty', null)])[0].actualUpdated,
+    null,
+  );
+});

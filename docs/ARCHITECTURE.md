@@ -56,7 +56,7 @@ The planner protects its file and exceptions with one mutex. History and diagnos
 
 A native room is the control boundary: one requested programme, target and mode, even with several valves. Commands use native room addressing. Per-valve observations remain separate. A wall thermostat supplies the room measurement when available; otherwise valid valve readings are averaged. Conflicting valve targets/programmes are flagged.
 
-Cube receipt timestamps do not establish fresh radio measurements. Missing temperature fields and cached values stay distinct from link-error flags.
+Cube receipt timestamps do not establish fresh radio measurements. `ActualUpdated` records when a different temperature was first observed; repeated identical Cube replies do not reset it. `ReadingAge.svelte` advances the displayed age independently of polling. Room averages use the oldest contributing observation; wall thermostat readings take precedence. Live measurements remain in memory only and are not restored from history or logs at startup. Missing temperature fields and retained observations stay distinct from link-error flags.
 
 Periods contain an end boundary in minutes after midnight and temperature. Wire day order starts **Saturday**; display order starts Monday. Explicit mappings prevent accidental day shifts. Native limits are thirteen periods, five-minute boundaries and 0.5°C increments from 5–30°C.
 

@@ -1,4 +1,5 @@
 <script>
+  import ReadingAge from './ReadingAge.svelte';
   import Icon from './Icon.svelte';
   import { request } from './api.js';
   import { roomControlDevice } from './rooms.js';
@@ -76,6 +77,9 @@
     {:else}<td title={String(roomValue(room, column.key) ?? '')}>
         {#if column.key === 'floor'}{floor}
         {:else if column.key === 'actual'}{temperature(room.actual)}
+          {#if room.actual != null}<ReadingAge
+              timestamp={room.actualUpdated}
+            />{/if}
         {:else if column.key === 'target'}{#if device}<div
               class="temperature-input"
             >

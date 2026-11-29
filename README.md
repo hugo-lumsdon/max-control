@@ -11,6 +11,7 @@ Written in Go with an embedded Svelte interface. Generated using **OpenAI Codex*
 - Room cards or a sortable, resizable table; drag to order rooms and organise them into named floors.
 - Named weekly schedules with room checklists, a coloured graph, optional point names and reusable day presets.
 - Saved room selections, temporary temperature exceptions and configurable native Boost with estimated countdowns.
+- Automatically updating room temperatures with small age indicators; no previous readings restored at startup.
 - Measured/target temperature history in compact flat files with a configurable disk cap.
 - Cube discovery, timed device pairing, connection/clock settings and searchable logs.
 

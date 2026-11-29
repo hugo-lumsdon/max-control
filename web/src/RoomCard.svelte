@@ -1,4 +1,5 @@
 <script>
+  import ReadingAge from './ReadingAge.svelte';
   import { request } from './api.js';
   import { roomControlDevice } from './rooms.js';
   import { roomControls, syncControls, controlRequest } from './controls.js';
@@ -130,6 +131,9 @@
         <div class="room-reading">
           <strong>{temperature(room.actual)}<small>°C</small></strong>
           <div class="room-health">
+            {#if room.actual != null}<ReadingAge
+                timestamp={room.actualUpdated}
+              />{/if}
             <span title={room.measurement}>
               {room.actual == null || room.valves > 1 ? room.measurement : ''}
             </span><span class="card-warning" title={warning}>{warning}</span>

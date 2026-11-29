@@ -1,4 +1,5 @@
 <script>
+  import ReadingAge from './ReadingAge.svelte';
   import BoostTimer from './BoostTimer.svelte';
   export let unit,
     operations = [];
@@ -22,7 +23,12 @@
   <dl>
     <div>
       <dt>Measured</dt>
-      <dd>{temp(unit.actual)}</dd>
+      <dd>
+        {temp(unit.actual)}
+        {#if unit.actual != null}<ReadingAge
+            timestamp={unit.actualUpdated}
+          />{/if}
+      </dd>
     </div>
     <div>
       <dt>Target</dt>
