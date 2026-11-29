@@ -1,4 +1,6 @@
 <script>
+  import BoostTimer from './BoostTimer.svelte';
+  export let operations = [];
   export let members = [];
   export let showLogs = () => {};
   const temperature = (value) =>
@@ -28,6 +30,10 @@
       {#if unit.type !== 3}<div>
           <span>Valve open</span><strong>{unit.valve ?? '—'}%</strong>
         </div>{/if}
+      {#if unit.boostMinutes != null}<div>
+          <span>Boost duration</span><strong>{unit.boostMinutes} min</strong>
+        </div>{/if}
+      <BoostTimer {unit} {operations} />
       <div class="hardware-warnings">
         {#if !unit.valid}<span>
             Cube data unavailable

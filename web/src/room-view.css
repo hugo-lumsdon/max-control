@@ -1,0 +1,570 @@
+/* Room workspaces use the remaining viewport; only the overall list may scroll. */
+main.rooms-page {
+  height: 100dvh;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.rooms-page > .status-bar,
+.rooms-page > .banner {
+  flex-shrink: 0;
+}
+.rooms-page > .content {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-top: 12px;
+}
+.rooms-page .page-heading {
+  flex-shrink: 0;
+  margin-bottom: 6px;
+}
+.rooms-page .body-tabs {
+  flex-shrink: 0;
+  margin-bottom: 8px;
+}
+.rooms-page .rooms-meta {
+  flex-shrink: 0;
+  margin: 8px 0;
+  font-size: 11px;
+}
+#room-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+.room-filters {
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.room-filters select {
+  min-width: 130px;
+}
+.room-filters label:not(:first-child) select {
+  min-width: 0;
+}
+.room-filters input {
+  flex: 1 1 120px;
+  min-width: 100px;
+  width: 120px;
+  max-width: 220px;
+}
+.room-presentation {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.room-presentation .room-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+.room-presentation .room-grid:has(> .room-card:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 380px;
+}
+/* Fixed rows and one device per detail tab keep every card free of scrollbars. */
+.room-presentation .room-card {
+  height: 218px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.room-presentation .room-title {
+  flex: 0 0 32px;
+  min-height: 0;
+  padding: 6px 12px 3px;
+  gap: 8px;
+}
+.room-presentation .room-title h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin: 0;
+  flex: 1;
+  line-height: 20px;
+}
+.room-presentation .room-title > span {
+  white-space: nowrap;
+  font-size: 10px;
+}
+.room-card-content {
+  flex: 1;
+  min-height: 0;
+  overflow: visible;
+}
+.room-control-panel {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 50px 51px 29px 24px;
+}
+.room-presentation .room-reading {
+  padding: 4px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+}
+.room-presentation .room-reading strong {
+  font-size: 29px;
+  line-height: 34px;
+  flex-shrink: 0;
+}
+.room-presentation .room-reading small {
+  font-size: 11px;
+  margin-left: 2px;
+}
+.room-health {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+.room-health span {
+  font-size: 10px;
+  line-height: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.card-warning {
+  color: #825411;
+}
+.room-presentation .room-quick-controls {
+  display: grid;
+  grid-template-columns: 94px 104px 39px;
+  gap: 8px;
+  padding: 0 12px;
+  align-items: start;
+  margin: 0;
+}
+.target-label,
+.mode-field {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 14px;
+  color: #555b66;
+  min-width: 0;
+}
+.temperature-input {
+  display: flex;
+  align-items: center;
+  height: 28px;
+  min-width: 0;
+  border: 1px solid #ced1d8;
+  border-radius: 4px;
+  background: #fff;
+}
+.temperature-input:focus-within {
+  outline: 2px solid #315efb;
+  outline-offset: 1px;
+}
+.room-presentation .temperature-input input,
+.room-table .temperature-input input {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  padding: 3px 6px;
+  font-size: 12px;
+  box-shadow: none;
+  outline: none;
+}
+.temperature-input > span {
+  font-size: 11px;
+  padding-right: 6px;
+  color: #555b66;
+}
+.mode-toggle {
+  width: 104px;
+  max-width: 100%;
+  display: flex;
+  align-items: stretch;
+  height: 28px;
+  border: 1px solid #ced1d8;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fff;
+}
+.mode-toggle button {
+  flex: 1;
+  border: 0;
+  border-radius: 0;
+  padding: 3px 5px;
+  font-size: 11px;
+  min-height: 0;
+  background: transparent;
+  color: #626873;
+  line-height: 20px;
+}
+.mode-toggle button[aria-pressed='true'] {
+  background: #e9ebef;
+  color: #24272e;
+  font-weight: 550;
+  box-shadow: inset 0 0 0 1px #ccd1dc;
+}
+.mode-toggle button:disabled {
+  color: #858a94;
+  background: #fafafa;
+}
+.room-set-slot {
+  padding-top: 18px;
+  height: 46px;
+}
+.room-set-slot button {
+  padding: 3px 7px;
+  height: 28px;
+  font-size: 11px;
+  min-height: 0;
+}
+.room-boost {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.room-boost > button {
+  font-size: 10px;
+  padding: 2px 7px;
+  min-height: 23px;
+}
+.room-boost .text-button {
+  padding: 0;
+  font-size: 10px;
+}
+.room-boost > span {
+  font-size: 10px;
+  color: #626873;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.room-action-status {
+  padding: 2px 12px 0;
+  min-width: 0;
+  font-size: 10px;
+  line-height: 16px;
+  color: #626873;
+}
+.room-action-status > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-action-status button {
+  padding: 0;
+  font-size: 10px;
+  line-height: 16px;
+  min-height: 16px;
+}
+.room-card-tabs {
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  padding: 0 12px;
+  flex: 0 0 28px;
+  align-items: stretch;
+  border-top: 1px solid var(--line);
+}
+.room-card-tabs button {
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 4px 0;
+  font-size: 10px;
+  line-height: 18px;
+  min-height: 0;
+  color: #626873;
+}
+.room-card-tabs button[aria-selected='true'] {
+  border-bottom-color: #315efb;
+  color: #24272e;
+}
+.card-valve {
+  padding: 5px 12px;
+  font-size: 11px;
+}
+.card-valve-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 23px;
+}
+.card-valve-title strong {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-valve-title button {
+  padding: 0;
+  font-size: 10px;
+}
+.card-valve-id {
+  font-size: 10px;
+  color: #626873;
+  line-height: 16px;
+}
+.card-valve dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 16px;
+  margin: 7px 0;
+}
+.card-valve dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.card-valve dt {
+  font-size: 10px;
+  color: #626873;
+}
+.card-valve dd {
+  margin: 0;
+  font-size: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.boost-countdown {
+  font-variant-numeric: tabular-nums;
+  color: #535964;
+  font-size: 10px;
+  white-space: nowrap;
+  display: inline-block;
+}
+/* The table is independent: controls live in rows, never in an automatic card. */
+.room-table-layout {
+  display: block;
+  position: relative;
+}
+.room-table-scroll {
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: white;
+}
+.room-table {
+  min-width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.room-table th,
+.room-table td {
+  padding: 8px 10px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre-line;
+}
+.room-table thead th {
+  position: sticky;
+  top: 0;
+  padding: 0;
+  background: #fafafb;
+  z-index: 1;
+}
+.room-table tbody th {
+  font-weight: 400;
+}
+.room-table tbody th button {
+  padding: 0;
+  color: #24272e;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-table small {
+  display: block;
+  font-size: 10px;
+  color: #626873;
+  margin-top: 2px;
+}
+.room-table tr:last-child > * {
+  border-bottom: 0;
+}
+.room-table .boost-countdown,
+.room-table [role='status'] {
+  display: block;
+  font-size: 10px;
+}
+.column-sort {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 10px;
+  padding: 9px 10px;
+}
+.column-sort span {
+  margin-right: 3px;
+}
+.column-resize {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 7px;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  cursor: col-resize;
+  touch-action: none;
+}
+.column-resize:hover,
+.column-resize:focus-visible {
+  background: #315efb;
+}
+.table-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.table-actions button {
+  font-size: 10px;
+  padding: 3px 6px;
+  min-height: 24px;
+}
+.table-valve-details .room-hardware {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  max-width: 850px;
+}
+.table-columns {
+  margin: 0 0 8px;
+}
+.table-columns summary {
+  cursor: pointer;
+  font-size: 11px;
+  width: max-content;
+}
+.table-column-options {
+  position: absolute;
+  z-index: 5;
+  top: 24px;
+  right: 0;
+  width: min(460px, 100%);
+  padding: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  box-shadow: 0 5px 20px #0002;
+  max-height: 60dvh;
+  overflow: auto;
+}
+.table-column-options > div {
+  grid-column: 1/-1;
+  display: flex;
+  gap: 20px;
+}
+.table-column-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+.boost-settings {
+  max-width: 680px;
+}
+.boost-settings > label {
+  display: block;
+  font-size: 12px;
+  margin: 12px 0 4px;
+}
+.boost-settings > select {
+  margin-right: 10px;
+  min-width: 150px;
+}
+.boost-settings > button {
+  margin-top: 12px;
+}
+.boost-reported {
+  border-top: 1px solid var(--line);
+  margin-top: 18px;
+}
+.boost-reported > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+}
+.boost-reported strong {
+  font-size: 12px;
+  font-weight: 500;
+}
+@media (max-width: 600px) {
+  .room-filters input {
+    max-width: none;
+  }
+  .room-table .mode-toggle button {
+    min-width: 0;
+  }
+}
+/* Generic settings definition-list rules must not add rows/padding inside cards. */
+.card-valve dl > div {
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  line-height: 16px;
+}
+.card-valve dt,
+.card-valve dd {
+  padding: 0;
+  line-height: 16px;
+}
+.table-room-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.table-room-name > .text-button {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+.table-room-name .room-programme {
+  flex-shrink: 0;
+  padding: 0;
+  width: 18px;
+  min-height: 20px;
+}
+.table-actions button {
+  padding: 3px 5px;
+}
+
+.room-table .mode-toggle {
+  width: 90px;
+}

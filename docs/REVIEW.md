@@ -14,6 +14,10 @@ The application is a local replacement for the original MAX! Java software. Its 
 - Fixed the schedule upper-packet marker: `0x10`, not `0x08`. The previous value could select a day group and flatten programmes. Short days no longer send an unnecessary upper packet. An independent FHEM fixture covers the marker; the corrected short-programme write was verified on a room with two valves.
 - Added regression coverage for presets, restore failures, desktop fit, narrow layouts, filtering and independent log scrolling. Screenshots and the manual match the revised interface.
 
+- Room cards now have a fixed compact size, bottom tabs per valve, aligned target/unit fields, an Auto/Manual toggle and no internal scrolling. Warnings share the temperature row. Set appears only for unsent edits.
+- Table mode has inline room controls, optional per-valve details, all reported fields in a column picker, sorting and pointer/keyboard column resizing. Browser preferences and unsent room drafts survive view changes.
+- Native Boost duration uses individual valve configuration packets while preserving each valve’s remaining settings. Small countdowns are estimates based on accepted operations; hardware handles expiry. Native encoding and simulator recovery are tested; live duration writes have not been exercised during this review.
+
 ## Remaining boundaries
 
 Cube observations can be cached; acceptance/readback cannot prove fresh radio delivery. Multi-command programme updates can partially succeed. Attempted commands are not replayed blindly after restart. Configuration restore uses atomic individual files with rollback on reported errors, rather than a crash-atomic multi-file transaction.

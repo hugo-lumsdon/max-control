@@ -117,11 +117,22 @@ func (c *Client) commandsLocked(op *Operation) ([]string, error) {
 	if d == nil {
 		return nil, fmt.Errorf("thermostat removed before execution")
 	}
+	if op.Kind == "boost-config" {
+		return c.boostCommandsLocked(d.RoomID, op.BoostMinutes)
+	}
 	if op.Kind == "resume" {
 		wire, e := Resume(d.Address, d.RoomID)
 		return []string{wire}, e
 	}
 	if op.Kind == "mode" {
+		if op.Mode == "boost" {
+			op.BoostDurations = map[string]int{}
+			for _, member := range c.devices {
+				if member.RoomID == d.RoomID && member.Type <= 2 && member.BoostMinutes != nil {
+					op.BoostDurations[member.Address] = *member.BoostMinutes
+				}
+			}
+		}
 		target, e := c.roomTargetLocked(d.RoomID)
 		if e != nil {
 			return nil, e
@@ -178,7 +189,7 @@ func sameOperationScope(a, b *Operation, devices map[string]*Device) bool {
 	if da == nil || db == nil {
 		return a.Device == b.Device
 	}
-	return da.RoomID == db.RoomID && (a.Kind == "schedule") == (b.Kind == "schedule")
+	return da.RoomID == db.RoomID && (a.Kind == "schedule") == (b.Kind == "schedule") && (a.Kind == "boost-config") == (b.Kind == "boost-config")
 }
 func (c *Client) matchesLocked(op *Operation) bool {
 	if op.Kind == "cube-timezone" {
@@ -192,6 +203,19 @@ func (c *Client) matchesLocked(op *Operation) bool {
 	d := c.devices[op.Device]
 	if d == nil {
 		return false
+	}
+	if op.Kind == "boost-config" {
+		count := 0
+		for _, member := range c.devices {
+			if member.RoomID != d.RoomID || member.Type < 1 || member.Type > 2 {
+				continue
+			}
+			count++
+			if member.BoostMinutes == nil || *member.BoostMinutes != op.BoostMinutes {
+				return false
+			}
+		}
+		return count > 0
 	}
 	count := 0
 	for _, member := range c.devices {

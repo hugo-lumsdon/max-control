@@ -8,9 +8,9 @@ Written in Go with an embedded Svelte interface. Generated using **OpenAI Codex*
 
 ## What it does
 
-- Room temperatures, targets, battery warnings and individual valve details.
+- Room cards or a sortable, resizable table; temperatures, targets, battery warnings and valve details.
 - A weekly graph with coloured day programmes, editable presets, copying and undo.
-- Saved room selections and temporary temperature exceptions.
+- Saved room selections, temporary temperature exceptions and configurable native Boost with estimated countdowns.
 - Measured/target temperature history in compact flat files with a configurable disk cap.
 - Cube discovery, timed device pairing, connection/clock settings and searchable logs.
 

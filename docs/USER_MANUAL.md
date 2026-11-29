@@ -18,9 +18,15 @@ Try `--demo` without connecting to hardware. Demo data uses a separate subdirect
 
 **Rooms** shows measured temperature, reported target and status. A wall thermostat supplies the room measurement when available; otherwise available valve readings are averaged. Missing measurements do not mean a valve has failed. Radio errors are shown only when the Cube reports them.
 
-A room has one programme, target and mode, including rooms with several valves. Edit the target and mode directly on the room card, then **Apply**. Filter by room or search its name to focus the view. There are no separate room pages. **Valve details** expands individual measurements, valve opening, battery/error flags and device-specific logs. Different valve openings are normal. Conflicting programmes or targets are flagged.
+A room has one programme, target and mode, including rooms with several valves. Edit the target or the **Auto / Manual** toggle, then choose **Set** (or press Enter). Set appears only for unsent changes. Warnings sit beside the measured temperature. Fixed-size cards never scroll internally; footer tabs show Control or one valve’s details.
 
-![Rooms](images/rooms.jpg)
+**View** switches between Cards and Table. The table has inline room controls; click a room name for valve details. **Columns** selects reported fields, including individual valve values, identifiers, warnings and timestamps. Click headings to sort; drag column edges (or focus an edge and use arrow keys) to resize. View, columns, widths and sorting are remembered in this browser. Unsent edits survive switching views.
+
+**Boost** starts immediately and returns to the previous mode and target automatically. **Settings → Boost** sets every radiator valve in a room to 5, 10, 15, 20, 25, 30 or 60 minutes while preserving each valve’s opening and calibration. Small **≈ m:ss** estimates survive page reloads; the Cube does not report a countdown. Boost started elsewhere has no known start time. Different valve openings are normal; conflicting targets/programmes remain visible.
+
+![Room cards](images/room-cards.jpg)
+
+![Room table](images/rooms.jpg)
 
 ![Linked valve details](images/room-valves.jpg)
 
@@ -79,6 +85,7 @@ Use the tabs within **Settings**:
 
 - **Connection:** Cube discovery or a manual app connection address. This does not change the Cube’s own network configuration. Hardware DHCP/static writes are not supported; use a router DHCP reservation for a fixed address.
 - **Clock & timezone:** write UK, Central European or UTC clock/DST rules. The thin top bar shows reported Cube time and its read age. The advanced app-only IANA override changes interpretation without changing hardware; clear it before writing the Cube clock.
+- **Boost:** save the native Boost duration on the selected room’s radiator valves; existing valve opening and calibration settings are preserved. Hardware settings stay on the valves and are not included in the app configuration export.
 - **Configuration:** download app connection settings, the timezone override, room groups and presets. Choose a file, review the preview and click **Restore configuration** to replace those settings. Imports must belong to the same Cube and contain valid room IDs. Pending commands must finish before connection changes.
 
 Configuration files exclude schedules, exceptions, operations, logs, readings and history. Restore never schedules or replays heating commands. Older Cube/planner snapshot exports are diagnostic files and cannot be imported as configuration.
@@ -86,6 +93,8 @@ Configuration files exclude schedules, exceptions, operations, logs, readings an
 ![Connection settings](images/settings.jpg)
 
 ![Configuration backup and restore](images/configuration.jpg)
+
+![Boost duration settings](images/boost-settings.jpg)
 
 ## Add a device
 

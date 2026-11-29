@@ -94,8 +94,8 @@
         Save group
       </button>
       <p class="hint">
-        Groups are saved in MAX! Control. They do not change the Cube's existing
-        room assignments.
+        Groups save room selections for applying schedules together. They do not
+        change the Cube's room assignments or link devices.
       </p>
     </section>
   </div>
