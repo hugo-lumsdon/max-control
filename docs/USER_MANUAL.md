@@ -194,7 +194,7 @@ Demo mode never connects to heating hardware. It defaults to a separate `demo` d
 
 ## Optional Docker
 
-Docker builds the frontend and embeds it in the Go executable in temporary build stages. The final image contains the executable and writable `/data`; it does not run Node or Go toolchains. Compose stores application data in a volume and exposes the UI on host loopback. Supply `MAX_CUBE=192.0.2.10:62910` if discovery cannot cross the container network.
+The Docker builder uses Node 26 LTS to build the frontend and embeds it in the Go executable in temporary build stages. The final image contains the executable and writable `/data`; it does not run Node or Go toolchains. Compose stores application data in a volume and exposes the UI on host loopback. Supply `MAX_CUBE=192.0.2.10:62910` if discovery cannot cross the container network.
 
 ## Access and limitations
 

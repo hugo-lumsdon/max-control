@@ -162,7 +162,7 @@ There is no user account system or built-in TLS. Loopback is the default trust b
 
 ## Build and release design
 
-Vite builds Svelte into `web/dist`. Go embeds those assets and timezone/licence data into one executable. `scripts/build.go`, called by `build.sh` or `build.ps1`, installs locked frontend dependencies, builds assets, cross-compiles with CGO disabled and produces SHA-256 checksums. `--skip-web` is for deliberately reusing an existing frontend build.
+Vite 8 with Svelte Vite plugin 7 builds Svelte into `web/dist`. CI and Docker use Node 26 LTS. TypeScript remains on 6 because the stable Svelte checker does not yet accept 7; see [dependency compatibility](DEPENDENCIES.md). Go embeds those assets and timezone/licence data into one executable. `scripts/build.go`, called by `build.sh` or `build.ps1`, installs locked frontend dependencies, builds assets, cross-compiles with CGO disabled and produces SHA-256 checksums. `--skip-web` is for deliberately reusing an existing frontend build.
 
 The standard release matrix is Windows amd64/arm64, macOS amd64/arm64 and Linux amd64/arm64/ARMv7 (`GOARM=7`). Binaries are unsigned. Cross-compilation is not native hardware validation. CI runs backend tests on Linux, macOS and Windows; additional architecture targets are compile-checked by distribution builds.
 

@@ -4,7 +4,7 @@ The suite combines protocol/unit tests, real HTTP handlers, fake loopback Cube t
 
 ## Run the suite
 
-Builders need Go 1.24+ (use a supported current toolchain), Node 20.19+ and npm. From the repository root:
+Builders need Go 1.24+ (use a supported current toolchain), Node 22.12+ or Node 24+ and npm (Node 26 LTS recommended). From the repository root:
 
 ```sh
 cd web
@@ -86,6 +86,8 @@ It checks bounded, malformed metadata/configuration/live/base64 input for panics
 ## CI and code scanning
 
 `.github/workflows/checks.yml` runs backend race tests/vet, formatting, Svelte checks, JavaScript tests and native builds on Linux/macOS/Windows. A Linux browser job runs all three engines and uploads diagnostics. Dependency auditing is separate. CodeQL scans Go and JavaScript/TypeScript on PRs and main-branch pushes. Version-tag release builds validate source before publishing executables.
+
+See [dependency compatibility](DEPENDENCIES.md) for the current toolchain and why TypeScript 7 is deferred.
 
 ## Adding a regression
 
