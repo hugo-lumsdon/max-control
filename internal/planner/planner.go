@@ -4,21 +4,25 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
-	"maxcontrol/internal/cube"
-	"maxcontrol/internal/diagnostics"
-	"maxcontrol/internal/storage"
 	"os"
 	"path/filepath"
 	"sync"
 	"time"
 	_ "time/tzdata"
+
+	"maxcontrol/internal/cube"
+	"maxcontrol/internal/diagnostics"
+	"maxcontrol/internal/storage"
 )
 
+// Group is a reusable selection of native Cube room IDs.
 type Group struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Rooms []int  `json:"rooms"`
 }
+
+// Exception records a timed Holiday override and its per-room delivery results.
 type Exception struct {
 	ID          string    `json:"id"`
 	Name        string    `json:"name"`
@@ -31,15 +35,22 @@ type Exception struct {
 	Detail      string    `json:"detail"`
 	Results     []Result  `json:"results"`
 }
+
+// Data is persisted planner state; it excludes the Cube command journal.
 type Data struct {
+	Presets    []Preset    `json:"presets"`
 	Groups     []Group     `json:"groups"`
 	Exceptions []Exception `json:"exceptions"`
 }
+
+// Result identifies the queued operation or validation failure for one room.
 type Result struct {
 	Room      int    `json:"room"`
 	Operation string `json:"operation,omitempty"`
 	Error     string `json:"error,omitempty"`
 }
+
+// Apply describes one action requested for several native Cube rooms.
 type Apply struct {
 	Rooms       []int           `json:"rooms"`
 	Kind        string          `json:"kind"`
@@ -48,6 +59,8 @@ type Apply struct {
 	Until       string          `json:"until"`
 	Schedule    [][]cube.Period `json:"schedule"`
 }
+
+// Planner protects saved selections and timed exceptions with one mutex.
 type Planner struct {
 	mu     sync.Mutex
 	data   Data
@@ -56,8 +69,12 @@ type Planner struct {
 	logger *diagnostics.Logger
 }
 
+// New loads planner data without starting timers or issuing hardware commands.
 func New(dir string, c *cube.Client) (*Planner, error) {
-	p := &Planner{path: filepath.Join(dir, "planner.json"), client: c, data: Data{Groups: []Group{}, Exceptions: []Exception{}}}
+	p := &Planner{
+		path: filepath.Join(dir, "planner.json"), client: c,
+		data: Data{Groups: []Group{}, Exceptions: []Exception{}, Presets: defaultPresets()},
+	}
 	b, e := os.ReadFile(p.path)
 	if os.IsNotExist(e) {
 		return p, nil
@@ -70,6 +87,8 @@ func New(dir string, c *cube.Client) (*Planner, error) {
 	}
 	return p, nil
 }
+
+// Snapshot returns an independent copy of planner state for HTTP readers.
 func (p *Planner) Snapshot() Data {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -108,6 +127,8 @@ func validateRooms(ids []int, s cube.State) error {
 	}
 	return nil
 }
+
+// SaveGroup validates native room IDs and persists the new selection before returning it.
 func (p *Planner) SaveGroup(g Group) (Group, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -170,6 +191,8 @@ func (p *Planner) Apply(a Apply) []Result {
 	}
 	return out
 }
+
+// AddException validates local expiry, overlap and room membership before saving a future job.
 func (p *Planner) AddException(e Exception) (Exception, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -325,6 +348,8 @@ func (p *Planner) Tick(now time.Time) {
 		_ = p.persist()
 	}
 }
+
+// Run checks due exceptions; the Cube handles expiry after successful delivery.
 func (p *Planner) Run() {
 	p.Tick(time.Now())
 	t := time.NewTicker(10 * time.Second)
@@ -333,6 +358,8 @@ func (p *Planner) Run() {
 		p.Tick(now)
 	}
 }
+
+// DeleteGroup removes a reusable selection while retaining native room assignments.
 func (p *Planner) DeleteGroup(id string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -350,6 +377,8 @@ func (p *Planner) DeleteGroup(id string) error {
 	}
 	return nil
 }
+
+// Cancel stops future dispatch; a delivered native override needs an explicit resume action.
 func (p *Planner) Cancel(id string) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()

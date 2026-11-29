@@ -59,7 +59,7 @@ Queries scan buffered chunks under a store mutex and bound the returned resoluti
 
 ## Errors and backup
 
-Read/write errors appear on the History screen and in Logs with the `history` component. A history initialization failure leaves heating control available. Check disk space and ownership of the data directory. Copy the stopped application's history folder as part of a full data-directory backup; the JSON **Download backup** does not include these binary files.
+Read/write errors appear on the History screen and in Logs with the `history` component. A history initialization failure leaves heating control available. Check disk space and ownership of the data directory. Copy the stopped application's history folder as part of a full data-directory backup; the Settings **Download configuration** does not include these binary files.
 
 Do not share one writable data directory between application processes. If a header is damaged, stop the application and preserve a copy before moving the affected history files out of the directory. The application can then start a new history; automatic repair/import of unknown formats is not provided.
 

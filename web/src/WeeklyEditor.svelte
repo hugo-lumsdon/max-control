@@ -49,7 +49,7 @@
   const L = 54,
     R = 24,
     T = 27,
-    H = 300,
+    H = 220,
     B = 38;
   const time = (m) =>
     `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -166,6 +166,7 @@
     history = history.slice(0, -1);
     changed(false);
   }
+  // Convert pointer coordinates through the SVG transform, then snap to native units.
   function coordinates(event) {
     const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(
       chart.getScreenCTM().inverse(),
@@ -176,6 +177,7 @@
         Math.round((high - ((p.y - T) / plotHeight) * range) * 2) / 2,
     };
   }
+  // Freeze the vertical scale for a drag; cancel restores one complete undo entry.
   function begin(event, index) {
     if (editingDisabled) return;
     event.preventDefault();
@@ -531,11 +533,6 @@
       </svg>
     </div>
   </div>
-  <div class="graph-instructions">
-    <span>
-      Select a coloured layer to edit. Drag points; double-click to add.
-    </span><span>5-minute / 0.5°C steps</span>
-  </div>
   {#if period}<div class="point-inspector">
       <div class="point-identity">
         <span>Selected point</span><strong>
@@ -604,27 +601,7 @@
         onclick={revert}
       >
         Revert {scopeLabel || 'selected days'} edits
-      </button><small>
-        Only selected days change. Revert restores the last loaded programme.
-      </small>
+      </button>
     </div>
-    <details class="period-details">
-      <summary>Period values</summary>
-      <table>
-        <thead>
-          <tr><th>From</th><th>Until</th><th>Temperature</th></tr>
-        </thead><tbody>
-          {#each periods as p, i}<tr
-              class:period-selected={i === selectedPeriod}
-            >
-              <td>
-                <button onclick={() => (selectedPeriod = i)}>
-                  {i ? time(periods[i - 1].until) : '00:00'}
-                </button>
-              </td><td>{time(p.until)}</td><td>{p.temperature.toFixed(1)}°C</td>
-            </tr>{/each}
-        </tbody>
-      </table>
-    </details>
   </div>
 </section>

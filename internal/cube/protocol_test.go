@@ -21,12 +21,12 @@ func TestScheduleRoundTrip(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		if b[10] != byte(2|i<<3) {
+		if b[10] != byte(2|i<<4) {
 			t.Fatalf("bad day/part: %x", b)
 		}
 		words = append(words, b[11:]...)
 	}
-	if len(words) != 26 {
+	if len(words) != 14 {
 		t.Fatal(len(words))
 	}
 	config := make([]byte, 211)
@@ -167,5 +167,32 @@ func TestHelloClockDoesNotKeepStaleFields(t *testing.T) {
 	_ = c.ingest("H:TEST,123456,0113,0,0,00,32")
 	if c.Snapshot().CubeTime != "" {
 		t.Fatal("old clock presented as current")
+	}
+}
+
+// FHEM's independent MAX implementation sends the day as 0d / 1d hex,
+// not 0d / 0(8+d). This fixture guards against issuing day-group commands.
+// https://github.com/fhem/fhem-mirror/blob/master/fhem/FHEM/10_MAX.pm
+func TestProfileSecondPartUsesHighNibbleNotDayGroups(t *testing.T) {
+	periods := []Period{{60, 15}, {120, 16}, {180, 17}, {240, 18}, {300, 19}, {360, 20}, {420, 21}, {1440, 22}}
+	commands, err := Program("123456", 6, 1, periods)
+	if err != nil || len(commands) != 2 {
+		t.Fatal(commands, err)
+	}
+	first, _ := Decode(strings.TrimSpace(strings.TrimPrefix(commands[0], "s:")))
+	second, _ := Decode(strings.TrimSpace(strings.TrimPrefix(commands[1], "s:")))
+	if first[10] != 0x01 || second[10] != 0x11 {
+		t.Fatalf("wrong Sunday part markers: %02x %02x", first[10], second[10])
+	}
+	if hex.EncodeToString(second[11:13]) != "5920" {
+		t.Fatalf("upper part must start with 22°C until midnight: %x", second)
+	}
+	short, err := Program("123456", 6, 1, periods[:1])
+	if err == nil || short != nil {
+		t.Fatal("accepted a day without midnight boundary")
+	}
+	short, err = Program("123456", 6, 1, []Period{{1440, 21}})
+	if err != nil || len(short) != 1 {
+		t.Fatal("short programme must not send an upper packet", short, err)
 	}
 }

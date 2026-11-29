@@ -4,13 +4,14 @@ import (
 	"crypto/rand"
 	"encoding/json"
 	"fmt"
-	"maxcontrol/internal/storage"
 	"net"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
+
+	"maxcontrol/internal/storage"
 )
 
 // Settings contains app configuration, never device credentials or room names.
@@ -87,6 +88,7 @@ func (c *Client) saveSettingsLocked(settings Settings) error {
 	return nil
 }
 
+// SaveTimezoneOverride changes local interpretation, not the hardware clock.
 func (c *Client) SaveTimezoneOverride(zone string) error {
 	if zone != "" {
 		if _, e := time.LoadLocation(zone); e != nil {
@@ -113,6 +115,32 @@ func (c *Client) SaveTimezoneOverride(zone string) error {
 // SaveConnection waits for no radio work: room addresses from one Cube must
 // never be reused to dispatch queued commands to a different physical Cube.
 func (c *Client) SaveConnection(mode, address, serial string) error {
+	return c.saveConnection(mode, address, serial, nil)
+}
+
+// Configuration returns only user settings, excluding observations and commands.
+func (c *Client) Configuration() Settings {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	settings := c.settings
+	if settings.CubeSerial == "" {
+		settings.CubeSerial = c.state.Serial
+	}
+	return settings
+}
+
+// RestoreSettings validates a complete configuration before one atomic file write.
+// It never submits radio commands or changes the Cube's own clock/network settings.
+func (c *Client) RestoreSettings(settings Settings) error {
+	if settings.TimezoneOverride != "" {
+		if _, err := time.LoadLocation(settings.TimezoneOverride); err != nil {
+			return fmt.Errorf("unknown IANA timezone")
+		}
+	}
+	return c.saveConnection(settings.ConnectionMode, settings.Address, settings.CubeSerial, &settings.TimezoneOverride)
+}
+
+func (c *Client) saveConnection(mode, address, serial string, override *string) error {
 	if mode != "auto" && mode != "manual" {
 		return fmt.Errorf("choose automatic discovery or manual address")
 	}
@@ -129,7 +157,7 @@ func (c *Client) SaveConnection(mode, address, serial string) error {
 			return e
 		}
 	}
-	if serial != "" {
+	if serial != "" && !(c.demo && serial == "SIMULATOR") {
 		if _, e := discoveryRequest(serial, 'I'); e != nil {
 			return e
 		}
@@ -140,11 +168,13 @@ func (c *Client) SaveConnection(mode, address, serial string) error {
 	defer c.ioMu.Unlock()
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	for _, op := range c.state.Operations {
-		if op.Status == "queued" || op.Status == "sending" || op.Status == "accepted" {
-			return fmt.Errorf("wait for pending command verification before changing the connection")
-		}
+	if c.pendingWritesLocked() {
+		return fmt.Errorf("wait for pending command verification before changing the connection")
 	}
+	if c.pairingActiveLocked() {
+		return fmt.Errorf("wait for device pairing to finish before changing the connection")
+	}
+
 	if serial == "" {
 		serial = c.state.Serial
 	}
@@ -158,14 +188,27 @@ func (c *Client) SaveConnection(mode, address, serial string) error {
 	settings.ConnectionMode = mode
 	settings.Address = address
 	settings.CubeSerial = serial
+	if override != nil {
+		settings.TimezoneOverride = *override
+	}
 	if e := c.saveSettingsLocked(settings); e != nil {
 		return e
 	}
 	c.state.ConnectionMode = mode
 	c.state.Address = address
 	c.state.ExpectedSerial = serial
-	c.state.Connected = false
-	c.state.Error = "Connection settings changed; reconnecting"
+	if override != nil {
+		c.timezoneOverride = *override
+		c.state.TimezoneOverride = *override
+		c.state.CubeTimezone = c.state.DetectedTimezone
+		if *override != "" {
+			c.state.CubeTimezone = *override
+		}
+	}
+	if !c.demo {
+		c.state.Connected = false
+		c.state.Error = "Connection settings changed; reconnecting"
+	}
 	select {
 	case c.refreshRequests <- struct{}{}:
 	default:
@@ -173,12 +216,16 @@ func (c *Client) SaveConnection(mode, address, serial string) error {
 	return nil
 }
 
+// SubmitTimezone queues a supported native clock/DST update for readback verification.
 func (c *Client) SubmitTimezone(zone string) (*Operation, error) {
 	if _, e := CubeClock(zone, time.Now()); e != nil {
 		return nil, e
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.pairingActiveLocked() {
+		return nil, fmt.Errorf("wait for device pairing to finish")
+	}
 	if !c.state.Connected {
 		return nil, fmt.Errorf("Cube is offline")
 	}

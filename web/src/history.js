@@ -1,3 +1,4 @@
+// Chart helpers preserve missing-data gaps and keep measured and stepped-target series independent.
 // A missing sample or a recording gap breaks its own line. Targets are observed
 // valve setpoints, not a reconstruction from the current weekly programme.
 export function historyPath(points, field, x, y, interval, stepped = false) {

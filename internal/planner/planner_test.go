@@ -1,9 +1,10 @@
 package planner
 
 import (
-	"maxcontrol/internal/cube"
 	"testing"
 	"time"
+
+	"maxcontrol/internal/cube"
 )
 
 func TestGroupsPersistAndExceptionsRejectOverlap(t *testing.T) {

@@ -3,12 +3,13 @@ package cube
 import (
 	"encoding/json"
 	"fmt"
-	"maxcontrol/internal/storage"
 	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
 	"time"
+
+	"maxcontrol/internal/storage"
 )
 
 func cloneWeek(week [][]Period) [][]Period {
@@ -290,4 +291,14 @@ func (c *Client) roomTargetLocked(room int) (float64, error) {
 		return 0, fmt.Errorf("room target unavailable; choose an explicit temperature")
 	}
 	return *target, nil
+}
+
+// pendingWritesLocked excludes commands whose delivery is still being verified.
+func (c *Client) pendingWritesLocked() bool {
+	for _, op := range c.state.Operations {
+		if op.Status == "queued" || op.Status == "sending" || op.Status == "accepted" {
+			return true
+		}
+	}
+	return false
 }

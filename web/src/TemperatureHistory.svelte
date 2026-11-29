@@ -1,4 +1,5 @@
 <script>
+  import { tabKeydown } from './tabs.js';
   import { onMount } from 'svelte';
   import { request } from './api.js';
   import { historyPath, historyDomain, historyTicks } from './history.js';
@@ -18,6 +19,9 @@
     },
     end = Math.floor(Date.now() / 1000),
     selected = {};
+  let roomId;
+  $: if (!rooms.some((room) => room.id === roomId)) roomId = rooms[0]?.id;
+  // Ignore late responses after changing range or leaving this view.
   let generation = 0;
   async function load() {
     const id = ++generation;
@@ -141,16 +145,37 @@
     values are averaged into {Math.ceil(data.interval / 60)}-minute buckets;
     targets use the last observation.{/if}
 </p>
+<div
+  class="body-tabs room-history-tabs"
+  role="tablist"
+  tabindex="-1"
+  onkeydown={tabKeydown}
+  aria-label="History rooms"
+>
+  {#each rooms as room}<button
+      role="tab"
+      id={`history-tab-${room.id}`}
+      aria-controls={`history-room-${room.id}`}
+      aria-selected={roomId === room.id}
+      onclick={() => (roomId = room.id)}
+    >
+      {room.name}
+    </button>{/each}
+</div>
 <div class="history-grid" aria-busy={busy}>
-  {#each rooms as room}
+  {#each rooms.filter((room) => room.id === roomId) as room}
     {@const points = data.series.find((s) => s.room === room.id)?.points || []}
     {@const domain = historyDomain(points, mode)}
     {@const y = (v) => 24 + ((domain[1] - v) / (domain[1] - domain[0])) * 176}
     {@const actual = historyPath(points, 'actual', x, y, data.interval)}
     {@const target = historyPath(points, 'target', x, y, data.interval, true)}
     {@const reading = selected[room.id] || points.at(-1)}
-    <section
+    <div
       class="history-card"
+      role="tabpanel"
+      tabindex="0"
+      id={`history-room-${room.id}`}
+      aria-labelledby={`history-tab-${room.id}`}
       aria-label={`${room.name} temperature history`}
     >
       <div class="history-card-heading">
@@ -272,10 +297,10 @@
           </table>
         </details>
       {:else}<div class="history-empty">
-          No observations in this range. History starts while MAX Control is
+          No observations in this range. History starts while MAX! Control is
           running; the first sample appears within a minute.
         </div>{/if}
-    </section>
+    </div>
   {/each}
 </div>
 <p class="hint">

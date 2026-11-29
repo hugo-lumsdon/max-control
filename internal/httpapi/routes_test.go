@@ -74,7 +74,7 @@ func TestReadRoutesAndExports(t *testing.T) {
 			}
 			if path == "/api/backup" {
 				v := decodeResponse[map[string]json.RawMessage](t, w)
-				if v["cube"] == nil || v["planner"] == nil {
+				if v["version"] == nil || v["settings"] == nil || v["groups"] == nil {
 					t.Fatal("incomplete backup")
 				}
 			}

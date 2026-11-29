@@ -1,15 +1,16 @@
 package httpapi
 
 import (
-	"maxcontrol/internal/cube"
-	"maxcontrol/internal/diagnostics"
-	"maxcontrol/internal/history"
-	"maxcontrol/internal/planner"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"testing/fstest"
 	"time"
+
+	"maxcontrol/internal/cube"
+	"maxcontrol/internal/diagnostics"
+	"maxcontrol/internal/history"
+	"maxcontrol/internal/planner"
 )
 
 func TestHistoryAPIReportsBoundedObservationsAndValidatesRange(t *testing.T) {

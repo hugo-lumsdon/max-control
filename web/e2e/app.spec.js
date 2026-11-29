@@ -4,6 +4,12 @@ const navigation = (page, name) =>
   page
     .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('button', { name, exact: true });
+const filterRoom = async (page, name) => {
+  await navigation(page, 'Rooms').click();
+  await page
+    .getByLabel('Filter rooms', { exact: true })
+    .selectOption({ label: name });
+};
 const pointTemperature = (page) =>
   page.getByRole('spinbutton', { name: 'Point temperature' });
 const state = async (request, app) =>
@@ -16,19 +22,35 @@ test('room overview, device details and Cube clock are visible', async ({
 }) => {
   await navigation(page, 'Rooms').click();
   await expect(
-    page.getByRole('heading', { name: 'Temperatures' }),
+    page.getByRole('heading', { name: 'Rooms', exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'Living room', exact: true }),
   ).toBeVisible();
   await expect(page.getByText('Cube time', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Living room', exact: true }).click();
+  await filterRoom(page, 'Living room');
   await expect(
-    page.getByRole('heading', { name: 'Room control' }),
+    page.getByRole('spinbutton', { name: 'Target temperature' }),
   ).toBeVisible();
+  await page.getByText(/^Valve details/).click();
   await expect(
-    page.getByRole('heading', { name: 'Valve details' }),
+    page.getByText('Radiator thermostat', { exact: true }),
   ).toBeVisible();
+});
+
+test('font is bundled and sidebar contains no individual room links', async ({
+  page,
+}) => {
+  await page.evaluate(() => document.fonts.ready);
+  expect(
+    await page.evaluate(() => document.fonts.check('14px "Geist Variable"')),
+  ).toBe(true);
+  await expect(
+    page.getByRole('button', { name: 'Living room', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Open logs', exact: true }),
+  ).toHaveCount(0);
 });
 
 test('copy a day, undo and revert only selected days without writing hardware', async ({
@@ -101,12 +123,10 @@ test('manual target and resume use distinct API intent', async ({
   request,
   app,
 }) => {
-  await page.getByRole('button', { name: 'Living room', exact: true }).click();
+  await filterRoom(page, 'Living room');
   await page.getByRole('spinbutton', { name: 'Target temperature' }).fill('22');
   await page.getByLabel('Heating mode', { exact: true }).selectOption('manual');
-  await page
-    .getByRole('button', { name: 'Apply target to room', exact: true })
-    .click();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await expect
     .poll(async () => (await state(request, app)).devices[0].target)
     .toBe(22);
@@ -122,7 +142,8 @@ test('manual target and resume use distinct API intent', async ({
 test('groups persist across reload and select the intended rooms', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Room groups', exact: true }).click();
+  await navigation(page, 'Rooms').click();
+  await page.getByRole('tab', { name: /^Groups/ }).click();
   await page.getByLabel('Group name').fill('Downstairs');
   await page
     .getByRole('checkbox', { name: 'Living room', exact: true })
@@ -133,7 +154,8 @@ test('groups persist across reload and select the intended rooms', async ({
     page.getByRole('heading', { name: 'Downstairs', exact: true }),
   ).toBeVisible();
   await page.reload();
-  await page.getByRole('button', { name: 'Room groups', exact: true }).click();
+  await navigation(page, 'Rooms').click();
+  await page.getByRole('tab', { name: /^Groups/ }).click();
   await page
     .getByRole('button', { name: 'Plan this group', exact: true })
     .click();
@@ -148,6 +170,7 @@ test('future exception can be scheduled and cancelled without sending a command'
   app,
 }) => {
   await page.getByRole('button', { name: 'Exceptions', exact: true }).click();
+  await page.getByRole('tab', { name: 'New exception', exact: true }).click();
   await page.getByLabel('Name', { exact: true }).fill('Weekend away');
   await page.getByLabel('Start now', { exact: true }).uncheck();
   // Dates are relative to today to remain inside the native one-year limit.
@@ -224,6 +247,14 @@ test('offline and invalid device observations do not become invented temperature
   await expect(
     page.getByText('No measurement reported', { exact: true }),
   ).toBeVisible();
+  await filterRoom(page, 'Living room');
+  await expect(page.getByLabel('Heating mode', { exact: true })).toBeDisabled();
+  await expect(
+    page.getByLabel('Heating mode', { exact: true }).locator('option:checked'),
+  ).toHaveText('Unavailable');
+  await expect(
+    page.getByRole('button', { name: 'Resume programme now', exact: true }),
+  ).toHaveCount(0);
 });
 
 test('two valves have one programme and separate missing-reading and battery details', async ({
@@ -245,13 +276,12 @@ test('two valves have one programme and separate missing-reading and battery det
   await expect(page.getByLabel('Room programme').locator('option')).toHaveCount(
     4,
   );
-  await page.getByRole('button', { name: 'Living room', exact: true }).click();
-  await expect(
-    page.getByText('One programme · 2 valves', { exact: true }),
-  ).toBeVisible();
+  await filterRoom(page, 'Living room');
+  await expect(page.getByText('2 valves', { exact: true })).toBeVisible();
   await expect(
     page.getByText(/1 of 2 valve temperatures available/),
   ).toBeVisible();
+  await page.getByText(/^Valve details/).click();
   await expect(page.getByText('Second valve', { exact: true })).toBeVisible();
   await expect(
     page.getByText('Not reported by Cube', { exact: true }),
@@ -267,7 +297,7 @@ test('settings explain connection modes and hardware network limitations', async
 }) => {
   await navigation(page, 'Settings').click();
   await expect(
-    page.getByRole('heading', { name: 'Clock & timezone', exact: true }),
+    page.getByRole('heading', { name: 'Connection', exact: true }),
   ).toBeVisible();
   await page
     .getByLabel('Find the Cube', { exact: true })
@@ -283,7 +313,7 @@ test('settings explain connection modes and hardware network limitations', async
   ).toBeVisible();
 });
 
-test('logs can be filtered and backup export contains actual application state', async ({
+test('logs can be filtered and configuration export excludes observations', async ({
   page,
 }) => {
   await navigation(page, 'Logs').click();
@@ -298,19 +328,22 @@ test('logs can be filtered and backup export contains actual application state',
   expect((await downloadPromise).suggestedFilename()).toBe(
     'max-control-logs.jsonl',
   );
-  await navigation(page, 'Rooms').click();
+  await navigation(page, 'Settings').click();
+  await page.getByRole('tab', { name: 'Configuration', exact: true }).click();
   const backupPromise = page.waitForEvent('download');
   await page
-    .getByRole('link', { name: 'Download backup', exact: true })
+    .getByRole('link', { name: 'Download configuration', exact: true })
     .click();
   const backup = await backupPromise;
   const stream = await backup.createReadStream();
   let content = '';
   for await (const part of stream) content += part;
   const data = JSON.parse(content);
-  expect(data.cube.demo).toBe(true);
-  expect(data.cube.rooms).toHaveLength(4);
-  expect(data.planner.groups).toEqual([]);
+  expect(data.version).toBe(1);
+  expect(data.settings.connectionMode).toBe('auto');
+  expect(data.groups).toEqual([]);
+  expect(data.cube).toBeUndefined();
+  expect(data.exceptions).toBeUndefined();
 });
 
 test('an unverified operation keeps the draft and original revert baseline', async ({
@@ -353,19 +386,24 @@ test('an unverified operation keeps the draft and original revert baseline', asy
 test('external room changes block a stale target until latest values are chosen', async ({
   page,
 }) => {
-  await page.getByRole('button', { name: 'Living room', exact: true }).click();
+  await filterRoom(page, 'Living room');
   await page.getByRole('spinbutton', { name: 'Target temperature' }).fill('22');
   await page.route('**/api/state', async (route) => {
     const response = await route.fetch();
     const snapshot = await response.json();
     snapshot.devices[0].target = 19;
+    const wall = structuredClone(snapshot.devices[0]);
+    wall.address = 'abcdef';
+    wall.type = 3;
+    wall.name = 'New wall thermostat';
+    snapshot.devices.push(wall);
     await route.fulfill({ response, json: snapshot });
   });
   await expect(
     page.getByRole('button', { name: 'Use latest values', exact: true }),
   ).toBeVisible({ timeout: 10_000 });
   await expect(
-    page.getByRole('button', { name: 'Apply target to room', exact: true }),
+    page.getByRole('button', { name: 'Apply', exact: true }),
   ).toBeDisabled();
   await page
     .getByRole('button', { name: 'Use latest values', exact: true })
@@ -373,6 +411,8 @@ test('external room changes block a stale target until latest values are chosen'
   await expect(
     page.getByRole('spinbutton', { name: 'Target temperature' }),
   ).toHaveValue('19');
+  await navigation(page, 'Schedules').click();
+  await expect(page.getByLabel('Room programme')).toHaveValue('abcdef');
 });
 
 test('dragging a graph point updates the draft and Undo restores it', async ({
@@ -472,7 +512,7 @@ test('history handles empty rooms, missing series and failed reads explicitly', 
     }),
   );
   await navigation(page, 'History').click();
-  await expect(page.getByText(/No observations in this range/)).toHaveCount(4);
+  await expect(page.getByText(/No observations in this range/)).toHaveCount(1);
   await page.unroute('**/api/history?*');
   await page.route('**/api/history?*', (route) =>
     route.fulfill({
@@ -493,4 +533,257 @@ test('history handles empty rooms, missing series and failed reads explicitly', 
   await expect(
     page.getByRole('heading', { name: 'Weekly schedule', exact: true }),
   ).toBeVisible();
+});
+
+test('configuration restore previews replacement and sends no heating commands', async ({
+  page,
+  request,
+  app,
+}) => {
+  await request.post(`${app.url}/api/groups`, {
+    data: { name: 'Saved selection', rooms: [1, 2] },
+  });
+  const config = await (await request.get(`${app.url}/api/backup`)).json();
+  await request.delete(`${app.url}/api/groups/${config.groups[0].id}`);
+  await navigation(page, 'Settings').click();
+  await page.getByRole('tab', { name: 'Configuration', exact: true }).click();
+  await page.getByLabel('Restore from a configuration file').setInputFiles({
+    name: 'config.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(config)),
+  });
+  await expect(
+    page.getByRole('button', { name: 'Restore configuration', exact: true }),
+  ).toBeVisible();
+  expect(
+    (await (await request.get(`${app.url}/api/planner`)).json()).groups,
+  ).toEqual([]);
+  await page
+    .getByRole('button', { name: 'Restore configuration', exact: true })
+    .click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Configuration restored' }),
+  ).toBeVisible();
+  expect(
+    (await (await request.get(`${app.url}/api/planner`)).json()).groups,
+  ).toEqual(config.groups);
+  expect((await state(request, app)).operations).toHaveLength(0);
+  await page.getByLabel('Restore from a configuration file').setInputFiles({
+    name: 'invalid.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{broken'),
+  });
+  await expect(
+    page.getByRole('button', { name: 'Restore configuration', exact: true }),
+  ).toHaveCount(0);
+});
+
+test('desktop primary screens fit the window without duplicate navigation', async ({
+  page,
+}) => {
+  for (const viewport of [
+    { width: 1280, height: 800 },
+    { width: 1024, height: 768 },
+    { width: 854, height: 759 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const name of [
+      'Schedules',
+      'Rooms',
+      'History',
+      'Logs',
+      'Settings',
+      'Activity',
+    ]) {
+      await navigation(page, name).click();
+      await expect
+        .poll(
+          () =>
+            page.evaluate(
+              () => document.documentElement.scrollHeight <= innerHeight + 2,
+            ),
+          { message: `${name} should fit the desktop window` },
+        )
+        .toBe(true);
+      expect(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      ).toBe(true);
+    }
+  }
+  await navigation(page, 'Schedules').click();
+  await expect(page.getByText('Period values', { exact: true })).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Open logs', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: 'Download configuration', exact: true }),
+  ).toHaveCount(0);
+});
+
+test('logs scroll independently and keep search and severity visible', async ({
+  page,
+}) => {
+  const entries = Array.from({ length: 200 }, (_, i) => ({
+    at: new Date().toISOString(),
+    level: i % 2 ? 'INFO' : 'ERROR',
+    component: 'test',
+    message: `Diagnostic record ${i}`,
+  }));
+  await page.route('**/api/logs', (route) =>
+    route.fulfill({ json: { entries, path: 'demo/logs', fileError: '' } }),
+  );
+  await navigation(page, 'Logs').click();
+  const stream = page.getByRole('log', { name: 'Application logs' });
+  await expect
+    .poll(() => stream.evaluate((el) => el.scrollHeight > el.clientHeight))
+    .toBe(true);
+  await stream.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(page.getByLabel('Filter logs')).toBeInViewport();
+  await expect(page.getByLabel('Log level')).toBeInViewport();
+  await page.getByLabel('Log level').selectOption('ERROR');
+  await page.getByLabel('Filter logs').fill('record 198');
+  await expect(stream.locator('.log-line')).toHaveCount(1);
+  await page.getByRole('tab', { name: 'Devices', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Device status', exact: true }),
+  ).toBeVisible();
+  await page.getByRole('tab', { name: 'Devices', exact: true }).press('Home');
+  await expect(
+    page.getByRole('tab', { name: 'Logs', exact: true }),
+  ).toHaveAttribute('aria-selected', 'true');
+});
+
+test('narrow layouts keep navigation within the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const name of ['Schedules', 'Rooms', 'History', 'Logs', 'Settings']) {
+    await navigation(page, name).click();
+    await expect(navigation(page, name)).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth + 1,
+      ),
+      `${name} horizontal overflow`,
+    ).toBe(true);
+  }
+  await page
+    .getByRole('tab', { name: 'Clock & timezone', exact: true })
+    .click();
+  await expect(
+    page.getByRole('button', { name: 'Save Cube clock', exact: true }),
+  ).toBeVisible();
+});
+
+test('presets load as drafts, save edits and survive reload without hardware writes', async ({
+  page,
+  request,
+  app,
+}) => {
+  await page.getByText('Presets', { exact: true }).click();
+  await page
+    .getByLabel('Saved preset')
+    .selectOption({ label: 'Weekend daytime' });
+  await page
+    .getByRole('button', { name: 'Load into editor', exact: true })
+    .click();
+  await expect(
+    page.getByText('Unsaved changes', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Edit Saturday only' }).click();
+  await pointTemperature(page).fill('18');
+  await page.getByText('Presets', { exact: true }).click();
+  await page.getByLabel('Preset name').fill('My weekends');
+  await page
+    .getByRole('button', { name: 'Save as new preset', exact: true })
+    .click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Preset saved.' }),
+  ).toBeVisible();
+  await page.reload();
+  await page.getByText('Presets', { exact: true }).click();
+  await page.getByLabel('Saved preset').selectOption({ label: 'My weekends' });
+  await page
+    .getByRole('button', { name: 'Load into editor', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'Edit Saturday only' }).click();
+  await expect(pointTemperature(page)).toHaveValue('18');
+  const config = await (await request.get(`${app.url}/api/backup`)).json();
+  expect(config.presets.find((p) => p.name === 'My weekends')).toBeTruthy();
+  expect((await state(request, app)).operations).toHaveLength(0);
+});
+
+test('room filters keep controls on the combined screen and open only the shared schedule editor', async ({
+  page,
+}) => {
+  await navigation(page, 'Rooms').click();
+  await expect(page.locator('.room-card')).toHaveCount(4);
+  await page.getByLabel('Search rooms').fill('kitchen');
+  await expect(page.locator('.room-card')).toHaveCount(1);
+  await page
+    .getByRole('button', { name: 'Edit Kitchen programme', exact: true })
+    .click();
+  await expect(page.getByLabel('Room programme')).toHaveValue('000002');
+  await page.getByLabel('Room programme').selectOption('000003');
+  await page.locator('.destination-menu > summary').click();
+  await expect(
+    page
+      .locator('.destination-panel')
+      .getByRole('checkbox', { name: 'Bedroom', exact: true }),
+  ).toBeChecked();
+  await expect(
+    page
+      .locator('.destination-panel')
+      .getByRole('checkbox', { name: 'Kitchen', exact: true }),
+  ).not.toBeChecked();
+  await page.locator('.destination-menu > summary').click();
+  await expect(page.locator('.graph-editor')).toHaveCount(1);
+  await navigation(page, 'Rooms').click();
+  await expect(page.locator('.graph-editor')).toHaveCount(0);
+  await page.getByLabel('Search rooms').fill('');
+  await page.getByLabel('Filter rooms', { exact: true }).selectOption('3');
+  await expect(
+    page.getByRole('heading', { name: 'Bedroom', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('spinbutton', { name: 'Target temperature' }),
+  ).toHaveCount(1);
+});
+
+test('pairing adds a simulated valve to the shared room and supports cancellation', async ({
+  page,
+  request,
+  app,
+}) => {
+  await navigation(page, 'Rooms').click();
+  await page.getByRole('button', { name: 'Add device', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Add a device', exact: true }),
+  ).toBeVisible();
+  await page.getByLabel('Device name', { exact: true }).fill('Extra radiator');
+  await page.getByLabel('Room', { exact: true }).selectOption('1');
+  await page
+    .getByRole('button', { name: 'Start pairing', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Device added', exact: true }),
+  ).toBeVisible();
+  expect((await state(request, app)).devices).toHaveLength(5);
+  await navigation(page, 'Rooms').click();
+  await page.getByLabel('Filter rooms').selectOption('1');
+  await expect(page.getByText('2 valves', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Add device', exact: true }).click();
+  await page
+    .getByLabel('Device name', { exact: true })
+    .fill('Cancelled device');
+  await page
+    .getByRole('button', { name: 'Start pairing', exact: true })
+    .click();
+  await page
+    .getByRole('button', { name: 'Cancel pairing', exact: true })
+    .click();
+  await expect(
+    page.getByRole('heading', { name: 'Pairing cancelled', exact: true }),
+  ).toBeVisible();
+  expect((await state(request, app)).devices).toHaveLength(5);
 });

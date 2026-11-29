@@ -1,0 +1,361 @@
+/* Neutral light surfaces; colour identifies actions and graph series. */
+:root {
+  font-family: 'Geist Variable', system-ui, sans-serif;
+  font-size: 14px;
+  --accent: #315efb;
+  --ink: #24272e;
+  --muted: #535964;
+  --line: #e0e2e7;
+  color: var(--ink);
+  background: #f6f6f8;
+}
+.shell > aside {
+  background: #fff;
+  border-color: var(--line);
+  width: 168px;
+  padding: 19px 11px;
+}
+main {
+  margin-left: 168px;
+  width: calc(100% - 168px);
+}
+.brand {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  color: #24272e;
+  margin: 0 8px 22px;
+}
+h1,
+.page-heading h1,
+.programme-heading .page-heading h1 {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.025em;
+}
+h2,
+.room-title h2,
+.history-card-heading h2 {
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+h3 {
+  font-size: 13px;
+  font-weight: 500;
+}
+p,
+.hint,
+.page-heading p {
+  color: #535964;
+}
+nav {
+  gap: 3px;
+}
+nav button {
+  font-size: 13px;
+  font-weight: 400;
+  padding: 7px 9px;
+  border-radius: 5px;
+}
+nav button svg {
+  width: 15px;
+  height: 15px;
+  color: #626874;
+}
+.nav-active {
+  background: #f0f1f4 !important;
+  color: #24272e !important;
+  box-shadow: none;
+  font-weight: 500;
+}
+.nav-active svg {
+  color: #315efb;
+}
+button,
+input,
+select,
+.secondary {
+  font-size: 12.5px;
+  line-height: 1.25;
+  padding: 5px 8px;
+  border-radius: 5px;
+}
+input,
+select {
+  border-color: #ced1d8;
+  background: #fff;
+  color: #24272e;
+}
+.primary,
+.graph-tools button,
+.point-inspector input,
+.remove-point,
+.preset-menu > summary,
+.destination-menu > summary {
+  font-size: 12.5px;
+  line-height: 1.25;
+  padding: 6px 9px;
+  border-radius: 5px;
+}
+.primary {
+  color: #fff;
+  background: #315efb;
+  border-color: #315efb;
+  font-weight: 500;
+  box-shadow: none;
+}
+.primary:hover:not(:disabled) {
+  background: #244bd6;
+  border-color: #244bd6;
+}
+button:disabled {
+  opacity: 1;
+  color: #858a94;
+  background: #fafafa;
+  border-color: #e5e6ea;
+  box-shadow: none;
+}
+.secondary,
+.text-button,
+a {
+  color: #374152;
+}
+.text-button {
+  font-size: 12px;
+  padding: 4px 0;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline-color: #315efb;
+}
+input[type='checkbox'],
+.day-tile > input {
+  accent-color: #315efb;
+}
+.compact-room,
+.system-panel,
+.form-panel,
+.history-card,
+.graph-editor {
+  background: #fff;
+  border-color: #e0e2e7;
+  border-radius: 8px;
+  box-shadow: 0 2px 7px #181b2403;
+}
+.compact-room:hover {
+  border-color: #c8ccd4;
+  box-shadow: 0 3px 10px #181b2406;
+}
+.room-title h2,
+.room-reading > strong {
+  color: #24272e;
+}
+.room-reading > strong {
+  font-weight: 400;
+  letter-spacing: -0.05em;
+}
+.room-quick-controls input,
+.room-quick-controls select,
+.system-panel input,
+.system-panel select {
+  background: #fff;
+  border-color: #ced1d8;
+  font-size: 12.5px;
+  padding: 5px 7px;
+}
+.room-quick-controls .primary {
+  padding: 5px 8px;
+}
+.room-quick-controls label {
+  font-size: 11px;
+  color: #555b66;
+}
+.room-card .valve-details {
+  background: #fff;
+  border-color: #e8e9ed;
+}
+.room-warning {
+  background: #fff;
+  color: #825411;
+  border-left: 2px solid #b17a20;
+  margin: 0 12px 8px;
+  padding: 2px 8px;
+}
+.body-tabs {
+  border-color: #e0e2e7;
+}
+.body-tabs button {
+  padding: 7px 10px;
+  color: #5e6470;
+}
+.body-tabs button[aria-selected='true'] {
+  color: #24272e;
+  border-bottom-color: #315efb;
+  font-weight: 500;
+}
+.planner-tabs {
+  gap: 12px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid #e0e2e7;
+}
+.planner-tabs button {
+  padding: 7px 0;
+  border-radius: 0;
+  color: #5e6470;
+  background: transparent;
+  border-bottom: 2px solid transparent;
+}
+.planner-tabs .tab-active {
+  color: #24272e;
+  background: transparent;
+  border-bottom: 2px solid #315efb;
+  font-weight: 500;
+}
+.planner-tabs button:hover {
+  background: transparent;
+  color: #24272e;
+}
+.week-strip .day-tile {
+  background: #fff;
+  border-radius: 5px;
+}
+.week-strip .day-tile > button {
+  background: transparent;
+  padding: 7px 8px 5px;
+}
+.week-strip .day-tile > button:hover {
+  background: #f5f5f7;
+}
+.day-tile.day-selected {
+  border-color: var(--day-colour);
+  box-shadow: 0 0 0 1px var(--day-colour);
+}
+.layer-area {
+  display: none;
+}
+.point-inspector {
+  background: #fff;
+  border-color: #e5e7eb;
+}
+.point-identity strong,
+.point-duration strong {
+  font-weight: 400;
+  color: #303641;
+}
+.history-modes {
+  border-color: #d7dae1;
+  border-radius: 5px;
+}
+.history-modes button {
+  padding: 5px 9px;
+  color: #535964;
+  border-radius: 3px;
+}
+.history-modes button.chosen {
+  background: #333943;
+  color: #fff;
+}
+.logs-pane .log-stream {
+  background: #fff;
+  border-color: #d8dbe2;
+  color: #2e3440;
+}
+.log-line {
+  border-color: #eceef2;
+}
+.log-line time,
+.log-line small,
+.log-empty {
+  color: #606875;
+}
+.log-line b,
+.log-component,
+.log-line code {
+  color: #3f4858;
+}
+.log-warning,
+.log-error {
+  background: #fff;
+}
+.log-warning b {
+  color: #8b5b14;
+}
+.log-error b {
+  color: #b2362b;
+}
+.cube-mini strong,
+.cube-mini small {
+  font-size: 11px;
+  font-weight: 400;
+}
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 29px;
+  padding: 0 20px;
+  border-bottom: 1px solid #e5e7eb;
+  background: #fff;
+}
+.status-bar .cube-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  color: #626874;
+  line-height: 1;
+}
+.status-bar .cube-clock > span,
+.status-bar .cube-clock small {
+  font-size: 11px;
+  color: #626874;
+}
+.status-bar .cube-clock time {
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #343a46;
+}
+.preset-panel,
+.destination-panel {
+  border-radius: 7px;
+  border-color: #d9dce3;
+  box-shadow: 0 8px 28px #151b2814;
+}
+@media (max-width: 800px) {
+  .shell > aside {
+    width: 150px;
+  }
+  main {
+    margin-left: 150px;
+    width: calc(100% - 150px);
+  }
+}
+@media (max-width: 600px) {
+  .shell > aside {
+    width: 100%;
+    padding: 12px;
+  }
+  main {
+    margin-left: 0;
+    width: 100%;
+  }
+  .brand {
+    font-size: 14px;
+    margin: 0 0 10px;
+  }
+  .sidebar-bottom {
+    display: none;
+  }
+  .status-bar {
+    height: 27px;
+    padding: 0 12px;
+  }
+  .status-bar .cube-clock small {
+    display: none;
+  }
+}

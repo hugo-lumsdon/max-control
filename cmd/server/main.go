@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -19,7 +20,6 @@ import (
 	"maxcontrol/internal/httpapi"
 	"maxcontrol/internal/planner"
 	"maxcontrol/web"
-	"strconv"
 )
 
 func env(key, fallback string) string {

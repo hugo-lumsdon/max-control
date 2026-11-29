@@ -1,3 +1,4 @@
+// Control drafts remember the observed baseline so external changes require explicit resolution.
 export function roomControls(device) {
   return {
     address: device.address,

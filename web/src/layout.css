@@ -1,0 +1,539 @@
+/* Compact views, in-body navigation and responsive controls. */
+/* In-body navigation keeps one task visible instead of stacking entire screens. */
+.body-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid #dce3eb;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+.body-tabs button {
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 9px 13px;
+  color: #46566b;
+}
+.body-tabs button[aria-selected='true'] {
+  border-bottom-color: #294967;
+  color: #183751;
+  font-weight: 600;
+}
+.room-groups {
+  margin-top: 14px;
+}
+.room-groups > summary {
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: #30445e;
+  padding: 9px 0;
+}
+.room-groups > summary span {
+  margin-left: 8px;
+  color: #536071;
+  font-size: 0.8rem;
+}
+.room-groups .groups-layout {
+  margin-top: 10px;
+  gap: 14px;
+}
+.restore-config {
+  margin-top: 24px;
+  border-top: 1px solid #dce3eb;
+  padding-top: 16px;
+}
+.restore-config > label {
+  display: block;
+  margin-bottom: 8px;
+}
+.restore-config input {
+  max-width: 100%;
+}
+.logs-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.logs-pane .log-heading {
+  margin-top: 0;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.logs-pane .log-stream {
+  height: clamp(180px, calc(100dvh - 355px), 750px);
+  max-height: none;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+.logs-pane .log-search {
+  flex: 1;
+  min-width: 180px;
+}
+.logs-pane > .hint {
+  margin: 8px 0 0;
+  font-size: 0.75rem;
+}
+.history-values[open] {
+  max-height: 180px;
+  overflow: auto;
+}
+.activity-list {
+  max-height: calc(100dvh - 170px);
+  overflow: auto;
+}
+.table-scroll {
+  max-height: calc(100dvh - 350px);
+}
+.table-scroll th {
+  position: sticky;
+  top: 0;
+}
+.history-chart {
+  max-height: min(40dvh, 350px);
+}
+@media (min-width: 1150px) {
+  .room-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .logs-pane .log-stream {
+    height: 45dvh;
+  }
+  .body-tabs {
+    margin-bottom: 12px;
+  }
+  .body-tabs button {
+    padding: 9px;
+  }
+}
+
+/* Grid children must shrink so the graph scrolls inside its own viewport. */
+main,
+.content,
+.planner-layout > div,
+.graph-editor {
+  min-width: 0;
+}
+.temperature-graph {
+  max-height: 270px;
+}
+@media (max-width: 600px) {
+  .shell {
+    display: block;
+  }
+  .shell > aside {
+    max-width: 100vw;
+  }
+  nav {
+    display: flex;
+    overflow-x: auto;
+    gap: 3px;
+  }
+  nav button {
+    flex-shrink: 0;
+  }
+  nav button:nth-last-child(2) {
+    margin-top: 0;
+  }
+  .graph-surface {
+    min-width: 480px;
+  }
+  .schedule-source select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .page-heading {
+    flex-wrap: wrap;
+  }
+  .diagnostic-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .log-heading {
+    flex-wrap: wrap;
+  }
+  .log-search {
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+.rooms-meta {
+  font-size: 0.8rem;
+  color: #485565;
+  margin-bottom: 12px;
+}
+.room-groups {
+  margin-top: 0;
+}
+.exception-form {
+  max-width: 780px;
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 12px 18px;
+  align-items: center;
+}
+.exception-form h2,
+.exception-form .hint,
+.exception-form .check-inline,
+.exception-form .room-checks,
+.exception-form > button {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.exception-form > label:not(.check-inline) {
+  margin: 0;
+}
+.exception-form .room-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  margin: 6px 0;
+}
+.exception-list {
+  max-height: calc(100dvh - 240px);
+  overflow: auto;
+}
+@media (max-width: 600px) {
+  .exception-form {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+}
+
+.room-title h2 {
+  font-size: 0.9375rem;
+  letter-spacing: -0.02em;
+}
+.room-filters {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 14px;
+  align-items: center;
+}
+.room-filters label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 0.8rem;
+}
+.room-filters select {
+  min-width: 155px;
+}
+.room-filters input {
+  margin-left: auto;
+  width: 220px;
+}
+.room-quick-controls {
+  display: grid;
+  grid-template-columns: 75px minmax(70px, 1fr) auto;
+  gap: 8px;
+  padding: 0 14px 12px;
+  align-items: end;
+}
+.room-quick-controls label {
+  font-size: 0.75rem;
+  color: #485565;
+  display: grid;
+  gap: 4px;
+}
+.room-quick-controls input,
+.room-quick-controls select {
+  min-width: 0;
+  width: 100%;
+  padding: 7px;
+}
+.room-quick-controls .primary {
+  padding: 7px 9px;
+}
+.room-card > .notice {
+  margin: 0 12px 10px;
+}
+.room-card .room-hardware {
+  max-height: 230px;
+  overflow: auto;
+}
+.room-grid {
+  align-items: start;
+}
+@media (max-width: 600px) {
+  .room-filters {
+    flex-wrap: wrap;
+  }
+  .room-filters input {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+.room-title {
+  gap: 8px;
+  padding: 10px 12px 6px;
+}
+.room-title h2 {
+  margin-right: auto;
+}
+.room-programme {
+  display: inline-flex;
+  padding: 5px;
+  border: 0;
+  background: transparent;
+  color: #445971;
+}
+.room-warning {
+  color: #875017;
+  background: #fff7e9;
+  font-size: 0.75rem;
+  padding: 5px 12px;
+  margin-bottom: 8px;
+}
+.room-reading {
+  padding: 4px 12px 10px;
+  gap: 12px;
+}
+.room-reading > strong {
+  font-size: 2.15rem;
+}
+.room-quick-controls {
+  grid-template-columns: 75px minmax(90px, 1fr) auto;
+  padding: 0 12px 10px;
+}
+.room-quick-controls label {
+  white-space: nowrap;
+}
+
+/* One navigation surface; the clock belongs with Cube identity and status. */
+.sidebar-bottom .cube-clock {
+  border-left: 0;
+  border-top: 1px solid #dce3eb;
+  margin-top: 16px;
+  padding: 12px 0 0;
+  grid-template-columns: 1fr auto;
+}
+.sidebar-bottom .cube-clock small {
+  white-space: normal;
+}
+.preset-menu {
+  position: relative;
+  flex-shrink: 0;
+  font-size: 0.875rem;
+}
+.preset-menu > summary {
+  cursor: pointer;
+  border: 1px solid #cfd8e5;
+  border-radius: 7px;
+  background: #fff;
+  padding: 8px 12px;
+  color: #30445e;
+}
+.preset-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 350px;
+  z-index: 20;
+  padding: 16px;
+  border: 1px solid #d7dfe9;
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 12px 40px #243b5720;
+}
+.preset-panel > label {
+  display: block;
+  margin-bottom: 6px;
+}
+.preset-panel > select,
+.preset-panel > input {
+  width: 100%;
+  min-width: 0;
+}
+.preset-panel hr {
+  border: 0;
+  border-top: 1px solid #e1e6ee;
+  margin: 16px 0;
+}
+.preset-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .shell > aside {
+    position: relative;
+    inset: auto;
+  }
+  .preset-panel {
+    right: auto;
+    left: 0;
+    width: min(350px, calc(100vw - 24px));
+  }
+}
+
+/* Room selection is a popover, keeping programme editing within smaller windows. */
+.planner-layout {
+  display: block;
+}
+.programme-heading {
+  display: block;
+  margin-bottom: 12px;
+}
+.programme-heading .page-heading {
+  margin-bottom: 12px;
+}
+.programme-heading .schedule-source {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+}
+.programme-heading .schedule-source select {
+  min-width: 0;
+  width: 200px;
+}
+.destination-menu {
+  position: relative;
+  font-size: 0.875rem;
+}
+.destination-menu > summary {
+  cursor: pointer;
+  border: 1px solid #cfd8e5;
+  background: white;
+  padding: 8px 12px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.destination-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 20;
+  width: 260px;
+  max-height: 360px;
+  overflow: auto;
+  background: white;
+  border: 1px solid #d7dfe9;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px #243b5720;
+  padding: 16px;
+}
+.destination-panel .room-checks {
+  gap: 10px;
+  margin-top: 12px;
+}
+.destination-panel > label {
+  display: block;
+  margin-top: 12px;
+}
+.destination-panel > select {
+  width: 100%;
+  margin-top: 6px;
+}
+@media (min-width: 820px) and (max-width: 1100px) {
+  .room-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .room-quick-controls {
+    grid-template-columns: 52px minmax(60px, 1fr) auto;
+    gap: 6px;
+  }
+  .room-quick-controls .primary {
+    padding: 7px 6px;
+  }
+}
+@media (max-width: 600px) {
+  .programme-heading .schedule-source {
+    align-items: center;
+  }
+  .programme-heading .schedule-source > label {
+    width: auto;
+  }
+  .programme-heading .schedule-source > select {
+    width: calc(100% - 115px);
+  }
+}
+
+@media (min-width: 700px) {
+  .point-identity {
+    width: auto;
+    display: block;
+    margin-right: auto;
+  }
+  .point-inspector label {
+    flex: none;
+  }
+  .editing-context {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .editing-context > span {
+    margin: 0;
+  }
+}
+
+/* A focused room uses the available space to compare linked valves side by side. */
+.room-grid:has(> .room-card:only-child) {
+  grid-template-columns: minmax(0, 720px);
+}
+.room-card:only-child .room-hardware {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.room-card:only-child .hardware-device {
+  align-content: start;
+}
+@media (max-width: 600px) {
+  .room-card:only-child .room-hardware {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+
+.pairing-form {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  margin: 16px 0;
+}
+.pairing-status {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #e0e2e7;
+}
+.pairing-status h3 {
+  margin-bottom: 6px;
+}
+.pairing-status > button {
+  margin-top: 10px;
+}
+@media (max-width: 600px) {
+  .pairing-form {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+}
+
+.preset-panel {
+  left: 0;
+  right: auto;
+  width: min(350px, calc(100vw - 24px));
+}
+
+.device-inventory {
+  margin-top: 14px;
+  font-size: 0.875rem;
+}
+.device-inventory > summary {
+  cursor: pointer;
+  padding: 8px 0;
+}
+.device-inventory .table-scroll {
+  max-height: 220px;
+  margin-top: 8px;
+}

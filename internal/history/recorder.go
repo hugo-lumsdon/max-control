@@ -1,9 +1,10 @@
 package history
 
 import (
+	"time"
+
 	"maxcontrol/internal/cube"
 	"maxcontrol/internal/diagnostics"
-	"time"
 )
 
 // Run samples observations once per minute. Capture deduplicates repeated ticks

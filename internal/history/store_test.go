@@ -2,11 +2,12 @@ package history
 
 import (
 	"math"
-	"maxcontrol/internal/cube"
 	"os"
 	"path/filepath"
 	"testing"
 	"time"
+
+	"maxcontrol/internal/cube"
 )
 
 func value(v float64) *float64 { return &v }
