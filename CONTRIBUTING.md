@@ -14,3 +14,7 @@ Use `gofmt` for Go and `npm run format` in `web/` for JavaScript, Svelte and CSS
 Test writes against `--demo` or a fake TCP/UDP Cube. Do not test arbitrary protocol bytes on someone's heating system. Include hardware/firmware details when reporting interoperability issues, but redact serials, room names, addresses and raw backups before sharing publicly.
 
 This project uses MIT. Contributions must be compatible with that licence. Protocol facts may be researched in other projects; do not copy source under an incompatible licence.
+
+## AI-generated contributions
+
+The initial project was generated using OpenAI Codex under the direction of the maintainer. AI-assisted contributions are welcome; disclose substantial AI use in your pull request and verify the resulting code, tests and documentation before submitting. Contributors remain responsible for the changes they submit.
