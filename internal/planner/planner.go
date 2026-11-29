@@ -38,9 +38,10 @@ type Exception struct {
 
 // Data is persisted planner state; it excludes the Cube command journal.
 type Data struct {
-	Presets    []Preset    `json:"presets"`
-	Groups     []Group     `json:"groups"`
-	Exceptions []Exception `json:"exceptions"`
+	PresetVersion int         `json:"presetVersion,omitempty"`
+	Presets       []Preset    `json:"presets"`
+	Groups        []Group     `json:"groups"`
+	Exceptions    []Exception `json:"exceptions"`
 }
 
 // Result identifies the queued operation or validation failure for one room.
@@ -73,7 +74,7 @@ type Planner struct {
 func New(dir string, c *cube.Client) (*Planner, error) {
 	p := &Planner{
 		path: filepath.Join(dir, "planner.json"), client: c,
-		data: Data{Groups: []Group{}, Exceptions: []Exception{}, Presets: defaultPresets()},
+		data: Data{Groups: []Group{}, Exceptions: []Exception{}, Presets: defaultPresets(), PresetVersion: 2},
 	}
 	b, e := os.ReadFile(p.path)
 	if os.IsNotExist(e) {
@@ -84,6 +85,27 @@ func New(dir string, c *cube.Client) (*Planner, error) {
 	}
 	if e = json.Unmarshal(b, &p.data); e != nil {
 		return nil, fmt.Errorf("read planner settings: %w", e)
+	}
+	// Upgrade existing weekly libraries once. Explicit empty libraries remain
+	// empty; user-created weeks and their names are never converted or replaced.
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(b, &fields); err != nil {
+		return nil, err
+	}
+	if _, present := fields["presetVersion"]; !present {
+		hasDays := false
+		for _, preset := range p.data.Presets {
+			if preset.Kind == "day" {
+				hasDays = true
+			}
+		}
+		if len(p.data.Presets) > 0 && !hasDays && len(p.data.Presets) <= 97 {
+			p.data.Presets = append(p.data.Presets, defaultDayPresets()...)
+		}
+		p.data.PresetVersion = 2
+		if err := p.persist(); err != nil {
+			return nil, fmt.Errorf("upgrade preset library: %w", err)
+		}
 	}
 	return p, nil
 }
@@ -138,6 +160,8 @@ func (p *Planner) SaveGroup(g Group) (Group, error) {
 	if e := validateRooms(g.Rooms, p.client.Snapshot()); e != nil {
 		return g, e
 	}
+	// Persist owned room IDs; callers may reuse both input and return values.
+	g.Rooms = append([]int(nil), g.Rooms...)
 	old := append([]Group{}, p.data.Groups...)
 	if g.ID == "" {
 		g.ID = rand.Text()
@@ -158,6 +182,7 @@ func (p *Planner) SaveGroup(g Group) (Group, error) {
 		p.data.Groups = old
 		return g, e
 	}
+	g.Rooms = append([]int(nil), g.Rooms...)
 	return g, nil
 }
 func (p *Planner) Apply(a Apply) []Result {
@@ -239,6 +264,7 @@ func (p *Planner) AddException(e Exception) (Exception, error) {
 			}
 		}
 	}
+	e.Rooms = append([]int(nil), e.Rooms...)
 	e.ID = rand.Text()
 	e.Status = "scheduled"
 	e.Results = []Result{}
@@ -247,6 +273,7 @@ func (p *Planner) AddException(e Exception) (Exception, error) {
 		p.data.Exceptions = p.data.Exceptions[:len(p.data.Exceptions)-1]
 		return e, err
 	}
+	e.Rooms = append([]int(nil), e.Rooms...)
 	return e, nil
 }
 

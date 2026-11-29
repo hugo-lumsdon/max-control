@@ -68,3 +68,29 @@ export function createLayerTracker(initial = []) {
     return groups;
   };
 }
+
+// Labels live only in saved app templates and editor drafts. Strip them before
+// any native command; readback equality and day colours compare heating only.
+export const nativeWeek = (week) =>
+  week.map((day) =>
+    day.map(({ until, temperature }) => ({ until, temperature })),
+  );
+export function pointNames(week) {
+  return week.some((day) => day.some((point) => point.name))
+    ? week.map((day) => day.map((point) => point.name || ''))
+    : undefined;
+}
+// Equivalent Cube programmes may contain different redundant point counts.
+// Match labels by start time, never by a shifted period index in readback.
+export function namedWeek(week, names = [], reference = week) {
+  return week.map((day, d) => {
+    const source = reference?.[d] || day;
+    const labels = new Map(
+      source.map((point, i) => [i ? source[i - 1].until : 0, names?.[d]?.[i]]),
+    );
+    return day.map((point, i) => {
+      const name = labels.get(i ? day[i - 1].until : 0);
+      return { ...point, ...(name ? { name } : {}) };
+    });
+  });
+}

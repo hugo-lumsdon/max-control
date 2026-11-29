@@ -7,6 +7,7 @@
   import ModeToggle from './ModeToggle.svelte';
   import RoomDevices from './RoomDevices.svelte';
   import BoostTimer from './BoostTimer.svelte';
+  export let floor = 'Other rooms';
   export let room,
     columns = [],
     connected = false,
@@ -73,7 +74,8 @@
         </small>
       </th>
     {:else}<td title={String(roomValue(room, column.key) ?? '')}>
-        {#if column.key === 'actual'}{temperature(room.actual)}
+        {#if column.key === 'floor'}{floor}
+        {:else if column.key === 'actual'}{temperature(room.actual)}
         {:else if column.key === 'target'}{#if device}<div
               class="temperature-input"
             >

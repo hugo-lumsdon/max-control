@@ -33,3 +33,32 @@ test('unchanged programmes keep their colour when Monday splits off', () => {
   assert.notEqual(split.find((layer) => layer.days.includes(2)).colour, colour);
   assert.equal(layers(original)[0].colour, colour);
 });
+
+test('point names round-trip as metadata and never enter native commands or equality', async () => {
+  const { namedWeek, nativeWeek, pointNames, sameDay } =
+    await import('./schedule.js');
+  const wire = [
+    [
+      { until: 720, temperature: 21 },
+      { until: 1440, temperature: 16 },
+    ],
+  ];
+  const named = namedWeek(wire, [['Morning', 'Evening']]);
+  assert.equal(named[0][0].name, 'Morning');
+  assert.deepEqual(pointNames(named), [['Morning', 'Evening']]);
+  assert.deepEqual(nativeWeek(named), wire);
+  assert.ok(sameDay(named[0], wire[0]));
+  named[0][0].name = 'Changed';
+  assert.equal(wire[0][0].name, undefined);
+  const readback = [
+    [
+      { until: 360, temperature: 21 },
+      { until: 720, temperature: 21 },
+      { until: 1440, temperature: 16 },
+    ],
+  ];
+  const restored = namedWeek(readback, [['Morning', 'Evening']], wire);
+  assert.equal(restored[0][0].name, 'Morning');
+  assert.equal(restored[0][1].name, undefined);
+  assert.equal(restored[0][2].name, 'Evening');
+});

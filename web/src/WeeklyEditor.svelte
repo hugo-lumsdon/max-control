@@ -21,7 +21,9 @@
   );
   $: editingDisabled = disabled || !selectedDays.length || mixed;
   $: canRevert = selectedDays.some(
-    (day) => baseline[day] && !sameDay(schedule[day], baseline[day]),
+    (day) =>
+      baseline[day] &&
+      JSON.stringify(schedule[day]) !== JSON.stringify(baseline[day]),
   );
   $: scopeLabel =
     selectedDays.length === 7
@@ -36,7 +38,8 @@
   let drag = null,
     chart,
     width = 860,
-    error = '';
+    error = '',
+    nameUndoCaptured = false;
   $: layers = trackLayers(schedule);
   $: dayColours = Object.fromEntries(
     layers.flatMap((layer) => layer.days.map((day) => [day, layer.colour])),
@@ -261,9 +264,9 @@
     if (index < 0 || minute === (index ? periods[index - 1].until : 0)) return;
     remember();
     const old = periods[index];
-    periods.splice(index, 0, { until: minute, temperature: old.temperature });
+    periods.splice(index, 0, { ...old, until: minute });
     periods[index + 1] = {
-      ...old,
+      until: old.until,
       temperature: clamp(Math.round(temperature * 2) / 2, 5, 30),
     };
     selectedPeriod = index + 1;
@@ -318,6 +321,29 @@
     period.temperature = value;
     changed();
   }
+  function setName(event) {
+    if (editingDisabled) return;
+    const name = event.target.value.trim();
+    if (
+      name &&
+      periods.some(
+        (point, index) =>
+          index !== selectedPeriod &&
+          point.name?.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      error = 'Use a different point name within this day.';
+      return;
+    }
+    if (name === (period.name || '')) return;
+    if (!nameUndoCaptured) {
+      remember();
+      nameUndoCaptured = true;
+    }
+    if (name) period.name = name;
+    else delete period.name;
+    changed();
+  }
   function setStart(event) {
     if (editingDisabled) return;
     const [h, m] = event.target.value.split(':').map(Number),
@@ -368,6 +394,7 @@
       </strong><span>Same colour, same programme</span>
     </div>
     <div class="graph-tools">
+      <slot />
       <button
         class="secondary"
         disabled={!history.length || disabled}
@@ -521,8 +548,17 @@
           </g>{/each}
         {#if period}<g
             class="point-label"
-            transform={`translate(${clamp(x(startTime), L + 57, width - R - 57)},${clamp(y(period.temperature) - 30, 15, H - B - 25)})`}
+            transform={`translate(${clamp(x(startTime), L + 57, width - R - 57)},${clamp(y(period.temperature) - 30, period.name ? 38 : 15, H - B - 25)})`}
           >
+            {#if period.name}<text
+                class="point-name-label"
+                text-anchor="middle"
+                y="-21"
+              >
+                {period.name.length > 24
+                  ? period.name.slice(0, 23) + '…'
+                  : period.name}
+              </text>{/if}
             <rect x="-55" y="-13" width="110" height="24" rx="5" /><text
               text-anchor="middle"
               y="3"
@@ -535,9 +571,17 @@
   </div>
   {#if period}<div class="point-inspector">
       <div class="point-identity">
-        <span>Selected point</span><strong>
-          {days[selectedDay]} · {selectedPeriod + 1}
-        </strong>
+        <span>{days[selectedDay]} · {selectedPeriod + 1}</span>
+        <input
+          aria-label="Point name (optional)"
+          placeholder="Name (optional)"
+          maxlength="80"
+          value={period.name || ''}
+          disabled={editingDisabled}
+          onfocus={() => (nameUndoCaptured = false)}
+          oninput={setName}
+          onblur={(event) => (event.target.value = period.name || '')}
+        />
       </div>
       <label>
         Start time {#if selectedPeriod === 0}<span class="fixed-time">
@@ -589,8 +633,10 @@
         class="secondary"
         disabled={disabled ||
           !selectedDays.length ||
-          selectedDays.every((day) =>
-            sameDay(schedule[day], schedule[copySource]),
+          selectedDays.every(
+            (day) =>
+              JSON.stringify(schedule[day]) ===
+              JSON.stringify(schedule[copySource]),
           )}
         onclick={copyFrom}
       >

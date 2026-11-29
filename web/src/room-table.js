@@ -6,6 +6,7 @@ export const tableColumns = [
   ['mode', 'Mode', 110],
   ['status', 'Status', 110],
   ['actions', 'Actions', 105],
+  ['floor', 'Section / floor', 150],
   ['valves', 'Valves', 80],
   ['measurement', 'Temperature source', 190],
   ['deviceName', 'Device name', 180],

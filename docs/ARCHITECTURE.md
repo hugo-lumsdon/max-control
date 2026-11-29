@@ -80,7 +80,7 @@ Groups are reusable room selections. Exceptions persist per-room operation resul
 | File/directory | Content |
 | --- | --- |
 | `settings.json` | App connection, bound Cube serial and timezone override |
-| `planner.json` | Room groups, weekly presets and temporary exceptions |
+| `planner.json` | Room groups, day/weekly presets and temporary exceptions |
 | `pairing.json` | Explicit inclusion progress; never automatically replayed |
 | `operations.json` | Durable command journal |
 | `backups/` | Diagnostic Cube snapshots saved before writes |
@@ -95,7 +95,7 @@ History uses 16-byte records with CRC32 in chunks up to 64 KiB. It deduplicates 
 
 ## Interface and HTTP boundary
 
-Sidebar navigation selects the main task. Body tabs separate related views: Rooms/Groups, Logs/Devices, Settings sections and room histories. The schedule retains one graph, an exact-point inspector and a preset popover. Room cards own quick-control drafts and filtering; there are no separate room routes. Log and activity panes scroll independently. Smaller screens reflow; graphs retain their own horizontal scroll area.
+Sidebar navigation selects the main task. Body tabs separate related views: Rooms/Groups, Logs/Devices, Settings sections and room histories. The schedule retains one graph, an exact-point inspector and separate day/weekly libraries. Room cards own quick-control drafts and filtering; there are no separate room routes. Log and activity panes scroll independently. Smaller screens reflow; graphs retain their own horizontal scroll area.
 
 Read routes: `/api/state`, `/api/planner`, `/api/history`, `/api/logs`, `/api/logs/download`, `/api/backup`. Mutations: `/api/refresh`, `/api/devices/{address}`, `/api/settings`, `/api/groups`, `/api/apply`, `/api/exceptions`, `/api/discovery`, `/api/presets`, and configuration import at `POST /api/backup`.
 
@@ -112,3 +112,9 @@ Schedule packets use `0x10 | day` for the upper part, never `0x08 | day` (which 
 Pairing reserves `ioMu`, sends a bounded `n:003c` inclusion and stops it with `x:`. The new device receives a direct group-ID command, bidirectional room links and the existing programme where appropriate. Existing room programmes are untouched. Native V2 metadata is written in acknowledged 1900-character base64 blocks. Progress is persisted before mutation; readback is checked for up to two minutes. Cancellation, interruption, incomplete setup and explicit retry are distinct. No inclusion or setup is replayed on restart. See the original [inclusion format](https://github.com/Bouni/max-cube-protocol/blob/master/N-Message.md) and [metadata format](https://github.com/Bouni/max-cube-protocol/blob/master/M-Message.md).
 
 Boost duration writes use native `0x12` packets addressed to individual radiator valves. Only the duration bits change; each valve’s opening, maintenance and calibration bytes come from its latest configuration. Readback verifies every valve in the room. Accepted Boost operations journal the estimated start and each valve’s configured duration. Browser countdowns use this evidence, retain gaps/unknown start times, and never dispatch an automatic stop; the hardware restores its previous mode itself.
+
+Room ticks for a named week are derived from all seven reported days, with redundant adjacent equal periods normalised. Every linked valve must match; missing programmes remain unknown. There are no synthetic groups. Saving a weekly name changes only the library; Apply explicitly sends the draft to checked rooms. Day presets contain one day, weekly presets contain seven. A versioned migration seeds day examples once while preserving existing weekly libraries and explicit empty libraries.
+
+Room ordering and named display sections live in browser storage, scoped to the Cube serial. Cards and table share this layout; table sorting operates within sections. Layout changes never alter native Cube rooms or dispatch heating commands.
+
+Optional point names are stored separately from native period values in preset metadata. Editor drafts decorate points for copying/undo, then strip names at the HTTP hardware boundary. Cube readback maps labels by start time, so redundant points cannot shift a name onto the wrong period. Names are unique per day and may repeat across days/weeks. Configuration import is bounded at 8 MiB, including JSON escaping of the largest valid template library. Restored nested slices are owned by the planner.

@@ -568,3 +568,214 @@ main.rooms-page {
 .room-table .mode-toggle {
   width: 90px;
 }
+.cube-symbol {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: #626873;
+}
+.cube-mini {
+  gap: 6px;
+}
+.preset-day-selection {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 10px;
+}
+.preset-day-selection > span {
+  flex: 1 1 100%;
+}
+.preset-day-selection button {
+  min-height: 24px;
+  padding: 3px 6px;
+  font-size: 10px;
+}
+.room-move-handle {
+  padding: 0;
+  width: 12px;
+  min-width: 12px;
+  min-height: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  background: transparent;
+  border: 0;
+  cursor: grab;
+  color: #9297a1;
+}
+.room-move-handle:active {
+  cursor: grabbing;
+}
+.room-presentation .room-title {
+  gap: 5px;
+}
+.room-layout-section > h2 {
+  font-size: 12px;
+  font-weight: 500;
+  margin: 0 0 8px;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.room-layout-section > h2 span {
+  font-weight: 400;
+  color: #626873;
+  font-size: 10px;
+}
+.room-layout-section + .room-layout-section {
+  margin-top: 12px;
+}
+.room-layout-section:has(.layout-drop-hint) {
+  border: 1px dashed var(--line);
+  padding: 10px;
+  border-radius: 6px;
+}
+.layout-drop-hint {
+  font-size: 10px;
+  color: #626873;
+  margin: 4px 0;
+}
+.room-layout-menu {
+  position: relative;
+  font-size: 11px;
+}
+.room-layout-menu > summary {
+  padding: 5px 8px;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: white;
+}
+.room-layout-panel {
+  position: absolute;
+  z-index: 8;
+  top: 34px;
+  right: 0;
+  width: min(420px, calc(100vw - 30px));
+  max-height: 65dvh;
+  overflow: auto;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 12px;
+  box-shadow: 0 5px 20px #0002;
+}
+.room-layout-panel h2 {
+  font-size: 13px;
+  margin: 0 0 5px;
+}
+.room-layout-panel > form,
+.layout-group-edit {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+.room-layout-panel input {
+  min-width: 0;
+  flex: 1;
+  font-size: 11px;
+}
+.room-layout-panel button {
+  font-size: 10px;
+  white-space: nowrap;
+}
+.layout-room-list {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 8px;
+}
+.layout-room-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 1fr) 120px 20px 20px;
+  gap: 6px;
+  align-items: center;
+  margin: 5px 0;
+  font-size: 11px;
+}
+.layout-room-row select {
+  min-width: 0;
+  font-size: 10px;
+  padding: 3px 5px;
+}
+.layout-room-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.table-layout-heading th {
+  background: #f3f4f7;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 7px 10px;
+}
+
+/* Keep day controls and editing visible together on laptop screens. The chart
+   retains its own coordinate system; only the surrounding chrome is compact. */
+@media (min-width: 700px) {
+  .graph-editor .week-strip {
+    padding: 7px 10px 4px;
+    gap: 6px;
+  }
+  .graph-editor .week-strip svg {
+    height: 15px;
+    margin-top: 4px;
+  }
+  .graph-editor .editor-toolbar {
+    padding: 2px 12px 4px;
+  }
+  .graph-editor .point-inspector {
+    padding: 6px 12px;
+    gap: 12px;
+  }
+  .graph-editor .point-inspector label {
+    gap: 2px;
+  }
+  .graph-editor .point-inspector .fixed-time {
+    padding: 4px 0;
+  }
+  .graph-editor .graph-bottom {
+    padding: 5px 12px;
+  }
+}
+/* The weekly library is separate from the day templates inside the editor. */
+.schedule-source .destination-menu {
+  min-width: 0;
+}
+.schedule-source .destination-menu > summary {
+  max-width: 270px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.graph-tools .preset-panel {
+  right: 0;
+  left: auto;
+}
+.graph-tools .preset-menu {
+  position: relative;
+}
+.graph-tools .preset-menu > summary {
+  cursor: pointer;
+  padding: 4px 7px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: white;
+  font-size: 11px;
+}
+@media (max-width: 600px) {
+  .graph-tools .preset-panel {
+    right: -80px;
+    width: min(330px, calc(100vw - 30px));
+  }
+}
+
+.point-inspector .point-identity input {
+  width: 140px;
+  font-size: 11px;
+}
+.point-label .point-name-label {
+  fill: #303641;
+  font-size: 11px;
+  font-weight: 500;
+}
