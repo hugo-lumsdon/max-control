@@ -233,7 +233,7 @@ func (c *Client) execute(op *Operation) {
 	}
 	// Build differences only after reading the configuration at execution time.
 	c.mu.Lock()
-	commands, buildErr := c.commandsLocked(op)
+	commands, buildErr := c.writeCommandsLocked(op)
 	op.Commands = commands
 	c.mu.Unlock()
 	if buildErr != nil {
@@ -264,9 +264,9 @@ func (c *Client) execute(op *Operation) {
 		// An operation belongs to a room, but profile packets target individual
 		// valves. Report the packet's destination so partial failures identify the
 		// member that actually failed, rather than blaming the room controller.
-		destination := op.Device
-		if payload, err := Decode(strings.TrimSpace(strings.TrimPrefix(wire, "s:"))); err == nil && strings.HasPrefix(wire, "s:") && len(payload) >= 10 {
-			destination = addr(payload[6:9])
+		destination := commandDestination(wire, op.Device)
+		if strings.HasPrefix(wire, "r:01,") {
+			c.log("WARN", "command", "Clearing recorded Cube command error before requested write; original status saved in operation backup", destination, op.ID)
 		}
 		c.log("DEBUG", "command", "Sending "+strings.TrimSpace(wire), destination, op.ID)
 		_ = conn.SetWriteDeadline(time.Now().Add(4 * time.Second))

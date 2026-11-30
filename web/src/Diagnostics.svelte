@@ -142,7 +142,9 @@
                 {[
                   d.batteryLow ? 'Low battery' : '',
                   d.linkError ? 'Radio link error' : '',
-                  d.deviceError ? 'Device error' : '',
+                  d.deviceError
+                    ? `Cube command error${d.errorDetail ? ': ' + d.errorDetail : ''}`
+                    : '',
                 ]
                   .filter(Boolean)
                   .join(', ') || '—'}

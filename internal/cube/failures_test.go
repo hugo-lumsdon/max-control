@@ -39,7 +39,7 @@ func failingCube(t *testing.T, response string) (string, *atomic.Int32) {
 					if strings.HasPrefix(scan.Text(), "q:") {
 						return
 					}
-					if strings.HasPrefix(scan.Text(), "s:") {
+					if strings.HasPrefix(scan.Text(), "s:") || strings.HasPrefix(scan.Text(), "r:") {
 						writes.Add(1)
 						if response == "" {
 							return
@@ -80,6 +80,9 @@ func TestBackupFailurePreventsAnyWireCommand(t *testing.T) {
 	dir := t.TempDir()
 	c := New(address, dir, true)
 	c.demo = false
+	// Even acknowledgement-only recovery must preserve the original evidence
+	// before sending anything. The empty fake L frame retains this error.
+	c.state.Devices[0].DeviceError = true
 	if e := os.WriteFile(filepath.Join(dir, "backups"), []byte("blocks directory"), 0600); e != nil {
 		t.Fatal(e)
 	}

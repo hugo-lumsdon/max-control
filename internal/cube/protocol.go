@@ -53,7 +53,11 @@ type Device struct {
 	ActualUpdated       string     `json:"actualUpdated"`
 	LastValid           string     `json:"lastValid"`
 	TemperatureReported bool       `json:"temperatureReported"`
-	DeviceError         bool       `json:"deviceError"`
+	// DeviceError retains the API name for compatibility; this is the Cube's
+	// recorded command-error bit, not a diagnosis of a physical actuator fault.
+	DeviceError  bool   `json:"deviceError"`
+	ErrorCommand *byte  `json:"errorCommand,omitempty"`
+	ErrorDetail  string `json:"errorDetail,omitempty"`
 }
 
 func addr(b []byte) string { return hex.EncodeToString(b) }
@@ -197,6 +201,15 @@ func Live(b []byte, devices map[string]*Device, now string) error {
 		d.Updated = now
 		d.RawFlags = fmt.Sprintf("%02x %02x", p[5], p[6])
 		d.DeviceError = p[5]&8 != 0
+		d.ErrorCommand = nil
+		d.ErrorDetail = ""
+		if d.DeviceError {
+			// This is the Cube's recorded command error, not a radiator LCD
+			// F-code. FHEM decodes byte 4 as MAXLAN_errorInCommand.
+			command := p[4]
+			d.ErrorCommand = &command
+			d.ErrorDetail = commandErrorDetail(command)
+		}
 		d.TemperatureReported = false
 		d.ReportStatus = "Valid status"
 		if p[5]&16 == 0 {
@@ -205,7 +218,7 @@ func Live(b []byte, devices map[string]*Device, now string) error {
 			d.ReportStatus = "Device has not initialised"
 		}
 		if d.DeviceError {
-			d.ReportStatus += "; device error flag set"
+			d.ReportStatus += "; Cube command error: " + d.ErrorDetail
 		}
 		if d.LinkError {
 			d.ReportStatus += "; radio link error"

@@ -1,6 +1,18 @@
 // A Cube room is the control boundary. Members are hardware observations, not
 // separate schedule destinations. The backend delivers that one programme to
 // every member individually; target and mode commands address the room.
+// Cards and table share warning categories without conflating radio, command
+// and measurement status or implying a mechanical fault from a Cube error.
+export function roomWarnings(room) {
+  return [
+    room.members.some((unit) => unit.batteryLow) ? 'Low battery' : '',
+    room.members.some((unit) => unit.linkError) ? 'Radio link error' : '',
+    room.members.some((unit) => unit.deviceError) ? 'Cube command error' : '',
+    room.reported < room.members.length ? 'Status incomplete' : '',
+    room.targetMixed || room.scheduleMixed ? 'Settings differ' : '',
+  ].filter(Boolean);
+}
+
 export function buildRooms(rooms, devices) {
   return rooms.map((room) => {
     const members = devices.filter(

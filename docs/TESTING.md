@@ -27,7 +27,7 @@ For one browser: `npm run test:e2e -- --project=chromium`. For the browser repor
 
 ## Coverage
 
-**106 Go test functions**, one fuzz target, **24 JavaScript tests**, and **38 browser scenarios across Chromium, Firefox and WebKit** (114 executions).
+**109 Go test functions**, one fuzz target, **25 JavaScript tests**, and **38 browser scenarios across Chromium, Firefox and WebKit** (114 executions).
 
 | Area | Checks |
 | --- | --- |
@@ -58,3 +58,5 @@ Check the target name in `internal/cube/fuzz_test.go` if it changes. Never send 
 Regression coverage includes Resume with an incorrect Auto target, both valves in a room, absent/stale Cube clocks, native weekday boundaries, simulated Auto transitions and override expiry, repeated history packets and partial multi-room delivery. Browser tests verify that target mismatches remain visible without substituting the scheduled value.
 
 Room profile delivery also checks independent packets for both valves, native individual-address flags and repair of only the member whose programme differs. Live acceptance remains distinct from complete room readback.
+
+Recorded-error regressions cover the failed command byte, cleared/unknown records, affected-room scope, no-op isolation, error-clear-before-write ordering, rejected/missing acknowledgements, a second-member recovery failure that blocks heating writes, malformed destinations, backup failure/evidence and restart recovery. Browser checks distinguish command warnings from physical faults while keeping compact valve details visible.
