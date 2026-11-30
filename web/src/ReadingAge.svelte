@@ -32,6 +32,7 @@
 <style>
   .reading-age {
     font-size: 11px;
+    line-height: 13px;
     font-weight: 400;
     color: var(--muted, #526174);
     white-space: nowrap;

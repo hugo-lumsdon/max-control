@@ -27,7 +27,7 @@ For one browser: `npm run test:e2e -- --project=chromium`. For the browser repor
 
 ## Coverage
 
-**100 Go test functions**, one fuzz target, **22 JavaScript tests**, and **36 browser scenarios across Chromium, Firefox and WebKit** (108 executions).
+**106 Go test functions**, one fuzz target, **24 JavaScript tests**, and **38 browser scenarios across Chromium, Firefox and WebKit** (114 executions).
 
 | Area | Checks |
 | --- | --- |
@@ -54,3 +54,7 @@ go test ./internal/cube -run '^$' -fuzz FuzzWireDecoders -fuzztime 30s
 ```
 
 Check the target name in `internal/cube/fuzz_test.go` if it changes. Never send speculative protocol bytes to a live heating system from automated tests. Keep personal data out of fixtures and bug reports.
+
+Regression coverage includes Resume with an incorrect Auto target, both valves in a room, absent/stale Cube clocks, native weekday boundaries, simulated Auto transitions and override expiry, repeated history packets and partial multi-room delivery. Browser tests verify that target mismatches remain visible without substituting the scheduled value.
+
+Room profile delivery also checks independent packets for both valves, native individual-address flags and repair of only the member whose programme differs. Live acceptance remains distinct from complete room readback.

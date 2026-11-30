@@ -174,6 +174,7 @@ func (c *Client) execute(op *Operation) {
 				d.Schedule = cloneWeek(op.Schedule)
 			} else {
 				v := op.Temperature
+				delete(c.demoAutoUntil, d.Address)
 				if op.Kind == "resume" {
 					v = programmedTemperature(d, time.Now(), c.state.CubeTimezone)
 				}
@@ -187,6 +188,17 @@ func (c *Client) execute(op *Operation) {
 					c.demoBoosts[d.Address] = previous
 				} else {
 					delete(c.demoBoosts, d.Address)
+				}
+				if op.Kind == "setpoint" && op.Mode == "auto" {
+					zone, err := time.LoadLocation(c.state.CubeTimezone)
+					if err == nil {
+						local := time.Now().In(zone)
+						if p, ok := schedulePeriod(d, local); ok {
+							midnight := time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, zone)
+							// Construct wall-clock boundaries rather than adding 24h across DST.
+							c.demoAutoUntil[d.Address] = time.Date(midnight.Year(), midnight.Month(), midnight.Day(), p.Until/60, p.Until%60, 0, 0, zone)
+						}
+					}
 				}
 				d.Target = &v
 				d.Mode = op.Mode
@@ -249,7 +261,14 @@ func (c *Client) execute(op *Operation) {
 		if !c.status(op, "sending", fmt.Sprintf("Sending command %d of %d", i+1, len(commands))) {
 			return
 		}
-		c.log("DEBUG", "command", "Sending "+strings.TrimSpace(wire), op.Device, op.ID)
+		// An operation belongs to a room, but profile packets target individual
+		// valves. Report the packet's destination so partial failures identify the
+		// member that actually failed, rather than blaming the room controller.
+		destination := op.Device
+		if payload, err := Decode(strings.TrimSpace(strings.TrimPrefix(wire, "s:"))); err == nil && strings.HasPrefix(wire, "s:") && len(payload) >= 10 {
+			destination = addr(payload[6:9])
+		}
+		c.log("DEBUG", "command", "Sending "+strings.TrimSpace(wire), destination, op.ID)
 		_ = conn.SetWriteDeadline(time.Now().Add(4 * time.Second))
 		if _, e = conn.Write([]byte(wire)); e != nil {
 			c.status(op, "uncertain", "Connection lost; inspect device before retrying")
@@ -262,7 +281,7 @@ func (c *Client) execute(op *Operation) {
 		}
 		p := strings.Split(strings.TrimPrefix(result, "S:"), ",")
 		if op.Kind != "cube-timezone" && (len(p) < 2 || p[1] != "0") {
-			c.status(op, "partial", "Cube rejected a command ("+result+"); reload before retrying")
+			c.status(op, "partial", fmt.Sprintf("Cube discarded command %d of %d for device %s (%s); reload before retrying", i+1, len(commands), destination, result))
 			return
 		}
 	}

@@ -24,6 +24,8 @@ type Room struct {
 // Device separates current Cube validity from explicitly retained last-known values.
 // Updated is a Cube receipt time, not evidence of a fresh RF transmission.
 type Device struct {
+	ScheduledTarget     *float64   `json:"scheduledTarget"`
+	TargetDiffers       bool       `json:"targetDiffers"`
 	BoostMinutes        *int       `json:"boostMinutes,omitempty"`
 	ValveConfig         []byte     `json:"-"`
 	LastKnownActual     *float64   `json:"lastKnownActual"`

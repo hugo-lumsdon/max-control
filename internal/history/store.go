@@ -307,12 +307,12 @@ func (s *Store) Capture(snapshot cube.State, now time.Time) error {
 			if wall != nil {
 				v := *wall.Actual
 				p.Actual = &v
-				p.Cached = !wall.TemperatureReported
+				p.Cached = repeatedMeasurement(wall, at, now)
 			} else if len(readings) > 0 {
 				v := 0.0
 				for _, d := range readings {
 					v += *d.Actual
-					p.Cached = p.Cached || !d.TemperatureReported
+					p.Cached = p.Cached || repeatedMeasurement(d, at, now)
 				}
 				v /= float64(len(readings))
 				p.Actual = &v
@@ -332,4 +332,11 @@ func (s *Store) Capture(snapshot cube.State, now time.Time) error {
 	}
 	s.lastError = ""
 	return nil
+}
+
+// A packet containing the same bytes does not establish a new measurement.
+// Mark unknown ages and observations older than this sample minute as retained.
+func repeatedMeasurement(d *cube.Device, at int64, now time.Time) bool {
+	observed, err := time.Parse(time.RFC3339, d.ActualUpdated)
+	return !d.TemperatureReported || err != nil || observed.Unix() < at || observed.After(now)
 }

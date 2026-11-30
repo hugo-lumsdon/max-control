@@ -131,12 +131,25 @@
         <div class="room-reading">
           <strong>{temperature(room.actual)}<small>°C</small></strong>
           <div class="room-health">
+            {#if room.targetDifference}<span
+                class="card-warning"
+                title={room.targetDifference}
+              >
+                {room.scheduledTarget == null
+                  ? 'Programme targets differ'
+                  : `Programme ${room.scheduledTarget}°C · target differs`}
+              </span>{/if}
             {#if room.actual != null}<ReadingAge
                 timestamp={room.actualUpdated}
               />{/if}
-            <span title={room.measurement}>
-              {room.actual == null || room.valves > 1 ? room.measurement : ''}
-            </span><span class="card-warning" title={warning}>{warning}</span>
+            {#if !room.targetDifference && (room.actual == null || room.valves > 1)}<span
+                title={room.measurement}
+              >
+                {room.measurement}
+              </span>{/if}
+            {#if warning}<span class="card-warning" title={warning}>
+                {warning}
+              </span>{/if}
           </div>
         </div>
         {#if device}<form
@@ -209,7 +222,7 @@
             >
               Boost
             </button>
-            {#if ['manual', 'boost', 'holiday'].includes(room.mode)}<button
+            {#if ['manual', 'boost', 'holiday'].includes(room.mode) || (room.mode === 'auto' && room.targetDifference)}<button
                 class="text-button"
                 disabled={busy || !connected}
                 onclick={resume}

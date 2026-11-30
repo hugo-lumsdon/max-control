@@ -144,7 +144,7 @@ func TestNewerWriteSupersedesOldUnconfirmed(t *testing.T) {
 		t.Fatalf("%s %s", old.Status, newer.Status)
 	}
 }
-func TestResumeHasZeroTemperatureAndModeOnlyReadback(t *testing.T) {
+func TestResumeHasZeroTemperatureAndScheduledTargetReadback(t *testing.T) {
 	wire, e := Resume("123456", 1)
 	if e != nil {
 		t.Fatal(e)
@@ -157,7 +157,7 @@ func TestResumeHasZeroTemperatureAndModeOnlyReadback(t *testing.T) {
 	d := c.state.Devices[0]
 	op := &Operation{Device: d.Address, Kind: "resume", Mode: "auto"}
 	if !c.matchesLocked(op) {
-		t.Fatal("resume must not compare target with zero")
+		t.Fatal("resume must compare target with current programme, not zero")
 	}
 	d.Valid = false
 	if c.matchesLocked(op) {

@@ -75,6 +75,7 @@ type Client struct {
 	raw              []string
 	meta             [][]byte
 	demoEnds         map[int]time.Time
+	demoAutoUntil    map[string]time.Time
 	demoBoosts       map[string]demoBoost
 	cubeTimezoneData []byte
 	timezoneOverride string
@@ -92,6 +93,7 @@ func New(address, dir string, demo bool) *Client {
 		devices: map[string]*Device{}, queue: make(chan *Operation, 20),
 		dataDir: dir, demo: demo, demoEnds: map[int]time.Time{}, demoBoosts: map[string]demoBoost{},
 		refreshRequests: make(chan struct{}, 1),
+		demoAutoUntil:   map[string]time.Time{},
 		pairingWindow:   60 * time.Second, pairingPause: 2 * time.Second,
 	}
 	if address == "" {
@@ -117,6 +119,19 @@ func (c *Client) Snapshot() State {
 	b, _ := json.Marshal(c.state)
 	var s State
 	_ = json.Unmarshal(b, &s)
+	// Derived presentation fields never overwrite reported targets or persist.
+	wall, known := scheduleClock(s, time.Now())
+	for _, d := range s.Devices {
+		d.ScheduledTarget = nil
+		d.TargetDiffers = false
+		if known {
+			if p, ok := schedulePeriod(d, wall); ok {
+				v := p.Temperature
+				d.ScheduledTarget = &v
+				d.TargetDiffers = d.Valid && d.Target != nil && *d.Target != v
+			}
+		}
+	}
 	return s
 }
 func (c *Client) setError(e error) {

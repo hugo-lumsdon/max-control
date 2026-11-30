@@ -29,3 +29,15 @@ Reviewed native command validation/recovery, API isolation and imports, planner 
 Cube observations can be cached; acceptance/readback cannot prove fresh radio delivery. Multi-command programme updates can partially succeed. Attempted commands are not replayed blindly after restart. Configuration restore uses atomic individual files with rollback on reported errors, rather than a crash-atomic multi-file transaction.
 
 Hardware DHCP/static writes, unpairing and advanced calibration remain unsupported. Native CI covers Go on Linux/macOS/Windows; browser tests run on Linux. Cross-compilation does not establish execution on every processor or firmware variant.
+
+## Native programme delivery investigation
+
+A live two-valve test distinguished stored Cube configuration from demonstrated device execution. A room-addressed profile updated only the controller's configuration readback. The profile writer now addresses every changed thermostat individually, following FHEM's `ConfigWeekProfile` packet format (flags and group ID zero). A regression checks both destinations and repair of only the stale member.
+
+The controller subsequently executed both boundaries of a temporary five-minute phase without temperature commands during that phase. The other device rejected its individually addressed profile, including an isolated resend of its original profile, and reported low battery plus a device error. Its autonomous execution remains unverified; acceptance or unchanged configuration must not be presented as proof of successful physical delivery. Original programme restoration was checked after each attempt.
+
+Command diagnostics identify the actual packet destination and index when a device's profile is discarded. Native Resume must continue to distinguish a matching Cube readback from proof of fresh radio delivery.
+
+Protocol reference: [FHEM MAX profile writer](https://github.com/fhem/fhem-mirror/blob/master/fhem/FHEM/10_MAX.pm) and [MAXLAN transport defaults](https://github.com/fhem/fhem-mirror/blob/master/fhem/FHEM/00_MAXLAN.pm).
+
+A further delayed check caught the errored member returning to its old 18°C target after an initially matching Resume readback. Resume verification now refuses confirmation while a member reports a device or link error; a low-battery warning alone does not block confirmation. Both the rejection and this delayed reversion require physical-device attention rather than periodic application setpoint writes.

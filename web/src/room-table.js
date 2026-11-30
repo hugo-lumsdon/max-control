@@ -53,6 +53,9 @@ export function roomStatus(room) {
         ? 'Device warning'
         : '',
       room.targetMixed || room.scheduleMixed ? 'Settings differ' : '',
+      room.targetDifference
+        ? `Target differs · programme ${room.scheduledTarget ?? 'mixed'}°C`
+        : '',
     ]
       .filter(Boolean)
       .join(' · ') || 'OK'

@@ -13,7 +13,7 @@ import (
 func value(v float64) *float64 { return &v }
 func fixture(now time.Time) cube.State {
 	return cube.State{Connected: true, LastSync: now.Format(time.RFC3339), Rooms: []cube.Room{{ID: 1, Name: "Room"}}, Devices: []*cube.Device{
-		{RoomID: 1, Type: 1, Valid: true, Actual: value(20), Target: value(21), TemperatureReported: true},
+		{RoomID: 1, Type: 1, Valid: true, Actual: value(20), Target: value(21), TemperatureReported: true, ActualUpdated: now.Format(time.RFC3339)},
 		{RoomID: 1, Type: 1, Valid: true, Actual: value(22), Target: value(21)},
 	}}
 }
@@ -45,7 +45,7 @@ func TestRoomHistoryPersistsDeduplicatesAndUsesWall(t *testing.T) {
 	if *p.Actual != 21 || *p.Target != 21 || !p.Cached {
 		t.Fatal("incorrect room aggregation", p)
 	}
-	snap.Devices = append(snap.Devices, &cube.Device{RoomID: 1, Type: 3, Valid: true, Actual: value(19.5), Target: value(21), TemperatureReported: true})
+	snap.Devices = append(snap.Devices, &cube.Device{RoomID: 1, Type: 3, Valid: true, Actual: value(19.5), Target: value(21), TemperatureReported: true, ActualUpdated: now.Add(time.Minute).Format(time.RFC3339)})
 	later := now.Add(time.Minute)
 	snap.LastSync = later.Format(time.RFC3339)
 	s.Capture(snap, later)
@@ -241,5 +241,34 @@ func TestChunkRotationEvictsClosedFilesAndKeepsNewSamples(t *testing.T) {
 	r := query(t, s, now)
 	if r.Bytes > r.Limit || len(r.Series) == 0 {
 		t.Fatal("rotation failed", r)
+	}
+}
+
+func TestRepeatedPacketDoesNotMakeOldMeasurementFresh(t *testing.T) {
+	now := time.Now().UTC().Truncate(time.Minute)
+	for _, kind := range []int{1, 3} {
+		s, err := Open(t.TempDir(), DefaultBytes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		snap := fixture(now)
+		snap.Devices = snap.Devices[:1]
+		d := snap.Devices[0]
+		d.Type = kind
+		d.ActualUpdated = now.Add(-2 * time.Hour).Format(time.RFC3339)
+		if err = s.Capture(snap, now); err != nil {
+			t.Fatal(err)
+		}
+		if !query(t, s, now).Series[0].Points[0].Cached {
+			t.Fatal("repeated old packet marked fresh", kind)
+		}
+		later := now.Add(time.Minute)
+		snap.LastSync = later.Format(time.RFC3339)
+		d.ActualUpdated = later.Format(time.RFC3339)
+		s.Capture(snap, later)
+		points := query(t, s, now).Series[0].Points
+		if points[1].Cached {
+			t.Fatal("new observation marked retained", kind)
+		}
 	}
 }

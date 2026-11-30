@@ -38,6 +38,7 @@
   const roomDrafts = new Map();
   $: saveRoomView(roomView);
   import { buildRooms } from './rooms.js';
+  import { programmeDelivery } from './programme-delivery.js';
   import { request } from './api.js';
   import Icon from './Icon.svelte';
 
@@ -138,24 +139,26 @@
   // A queued write becomes the revert baseline only after Cube readback.
   function settlePendingWeek() {
     if (!pendingWeek) return;
-    const operation = state.operations.find(
-      (operation) => operation.id === pendingWeek.id,
-    );
-    if (
-      !operation ||
-      ['queued', 'sending', 'accepted'].includes(operation.status)
-    )
-      return;
-    if (['confirmed', 'simulated'].includes(operation.status)) {
+    const delivery = programmeDelivery(pendingWeek.results, state.operations);
+    if (delivery.waiting) return;
+    if (delivery.complete) {
       baseline = structuredClone(pendingWeek.week);
       dirty = JSON.stringify(draft) !== JSON.stringify(baseline);
-      notice =
-        operation.status === 'simulated'
-          ? 'Room programme applied in simulator.'
-          : 'Room programme confirmed by Cube readback.';
+      notice = 'Programme confirmed for all selected rooms by Cube readback.';
     } else {
       dirty = true;
-      notice = `Programme ${operation.status}. Inspect Activity before retrying.`;
+      notice =
+        'Programme needs attention: ' +
+        delivery.failed
+          .map(
+            (row) =>
+              (state.rooms.find((room) => room.id === row.room)?.name ||
+                row.room) +
+              ': ' +
+              (row.error || row.status),
+          )
+          .join(' · ') +
+        '. Inspect Activity before retrying.';
     }
     pendingWeek = null;
   }
@@ -266,10 +269,7 @@
         : 'Weekly programme queued for ' +
           results.length +
           ' rooms. Follow progress in Activity.';
-      const ownResult = results.find(
-        (result) => result.room === device?.roomId && !result.error,
-      );
-      if (ownResult) pendingWeek = { id: ownResult.operation, week: submitted };
+      pendingWeek = { results, week: submitted };
       await refresh();
     } catch (e) {
       notice = e.message;

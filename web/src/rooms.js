@@ -1,5 +1,6 @@
 // A Cube room is the control boundary. Members are hardware observations, not
-// separate schedule destinations; room radio commands are broadcast together.
+// separate schedule destinations. The backend delivers that one programme to
+// every member individually; target and mode commands address the room.
 export function buildRooms(rooms, devices) {
   return rooms.map((room) => {
     const members = devices.filter(
@@ -49,6 +50,22 @@ export function buildRooms(rooms, devices) {
               ? `1 of ${members.filter((device) => device.type !== 3).length} valve temperatures available`
               : 'Last reported temperature'
             : 'No measurement reported',
+      targetDifference: members
+        .filter((device) => device.targetDiffers)
+        .map(
+          (device) =>
+            `${device.address}: reported ${device.target}°C; programme ${device.scheduledTarget}°C`,
+        )
+        .join(' · '),
+      scheduledTarget:
+        members.length &&
+        members.every(
+          (device) =>
+            device.scheduledTarget != null &&
+            device.scheduledTarget === members[0].scheduledTarget,
+        )
+          ? members[0].scheduledTarget
+          : null,
       target: targets.length === 1 ? targets[0] : null,
       mode: modes.length === 1 ? modes[0] : '',
       targetMixed: targets.length > 1 || modes.length > 1,
