@@ -237,8 +237,8 @@ func (c *Client) matchesLocked(op *Operation) bool {
 				return false
 			}
 			if op.Kind == "resume" {
-				// An errored valve can briefly echo the requested target before
-				// reverting. Matching values do not establish successful Resume.
+				// A pending Cube command error or link error leaves delivery
+				// unresolved even if the reported target briefly matches.
 				if member.DeviceError || member.LinkError {
 					return false
 				}

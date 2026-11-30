@@ -1,4 +1,5 @@
 // Room values stay aggregated; hardware columns identify each member separately.
+import { roomWarnings } from './rooms.js';
 export const tableColumns = [
   ['name', 'Room', 150],
   ['actual', 'Measured', 76],
@@ -19,7 +20,8 @@ export const tableColumns = [
   ['valve', 'Valve opening', 130],
   ['batteryLow', 'Low battery', 120],
   ['linkError', 'Link error', 110],
-  ['deviceError', 'Device error', 120],
+  ['deviceError', 'Cube command error', 150],
+  ['errorDetail', 'Failed command', 200],
   ['valid', 'Valid data', 110],
   ['comfort', 'Comfort °C', 110],
   ['eco', 'Eco °C', 100],
@@ -47,12 +49,7 @@ export const defaultColumns = [
 export function roomStatus(room) {
   return (
     [
-      room.members.some((unit) => unit.batteryLow) ? 'Low battery' : '',
-      room.reported < room.members.length ||
-      room.members.some((unit) => unit.linkError || unit.deviceError)
-        ? 'Device warning'
-        : '',
-      room.targetMixed || room.scheduleMixed ? 'Settings differ' : '',
+      ...roomWarnings(room),
       room.targetDifference
         ? `Target differs · programme ${room.scheduledTarget ?? 'mixed'}°C`
         : '',

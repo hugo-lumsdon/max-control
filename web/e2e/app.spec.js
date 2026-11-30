@@ -1255,7 +1255,10 @@ test('temperature observations appear automatically and age without a reload', a
 
 test('schedule mismatch is visible without changing the reported target', async ({
   page,
+  request,
+  app,
 }) => {
+  let commandError = true;
   await page.route('**/api/state', async (route) => {
     const response = await route.fetch();
     const data = await response.json();
@@ -1264,7 +1267,9 @@ test('schedule mismatch is visible without changing the reported target', async 
     d.scheduledTarget = 21.5;
     d.targetDiffers = true;
     d.batteryLow = true;
-    d.deviceError = true;
+    d.deviceError = commandError;
+    d.errorCommand = commandError ? 3 : undefined;
+    d.errorDetail = commandError ? 'Time information (0x03)' : undefined;
     await route.fulfill({ response, json: data });
   });
   await filterRoom(page, 'Living room');
@@ -1274,9 +1279,15 @@ test('schedule mismatch is visible without changing the reported target', async 
   await expect(
     page.getByText('Programme 21.5°C · target differs', { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByText('Low battery · Cube command error', { exact: true }),
+  ).toBeVisible();
   await page.getByRole('tab', { name: 'Valve details', exact: true }).click();
   await expect(page.getByText('Programme now', { exact: true })).toBeVisible();
   await expect(page.locator('.card-valve')).toContainText('21.5°C');
+  await expect(page.locator('.card-valve')).toContainText(
+    'Time information (0x03)',
+  );
   expect(
     await page.locator('.room-card').evaluate((node) => {
       const pane = node.querySelector('.room-card-content');
@@ -1294,6 +1305,17 @@ test('schedule mismatch is visible without changing the reported target', async 
   await expect(
     page.getByText('Target differs · programme 21.5°C', { exact: false }),
   ).toBeVisible();
+  await navigation(page, 'Logs').click();
+  await page.getByRole('tab', { name: 'Devices', exact: true }).click();
+  await expect(page.locator('.device-table')).toContainText(
+    'Cube command error: Time information (0x03)',
+  );
+  expect((await state(request, app)).operations).toHaveLength(0);
+  commandError = false;
+  await expect(page.locator('.device-table')).not.toContainText(
+    'Cube command error',
+    { timeout: 10000 },
+  );
 });
 
 test('multi-room partial delivery never becomes an all-rooms success', async ({

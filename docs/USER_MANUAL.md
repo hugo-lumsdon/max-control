@@ -126,13 +126,14 @@ Pairing needs radio usage below 80% and no pending commands. Writes pause during
 
 Choose **Logs** in the sidebar. **Logs** and **Devices** are separate tabs. Logs have their own scrollbars, a search field and a severity filter. Search messages, component names, device addresses or operation IDs. **Download logs** exports JSON lines. Device-specific links open the same log view with its filter filled in.
 
-The Devices tab shows received status, temperature provenance, timestamps and hardware flags. **Poll Cube** requests a read; it does not force fresh radio measurements. The app normally polls every twenty seconds.
+The Devices tab shows received status, temperature provenance, timestamps and hardware flags. **Cube command error** identifies a recorded failed command, not a physical display F-code. Before a requested room write, the app saves the original status and acknowledges recorded errors; recovery failure stops the write. Polling never clears errors. **Poll Cube** requests a read; it does not force fresh radio measurements. The app normally polls every twenty seconds.
 
 | Symptom | Check |
 | --- | --- |
 | Cannot open the app | Terminal output, process still running, correct port; default is 8080. |
 | Cube offline | Address, LAN reachability, another client using its connection; inspect Logs. |
 | No measured temperature | Some packets omit it. Wait for a temperature report; check valid status and actual error flags. |
+| Cube command error | Check the failed command in valve details or Logs → Devices. Inspect Activity if recovery fails. |
 | Change not confirmed | Activity detail, radio allowance and later polls. Readback is checked for up to two minutes. |
 | History empty/failing | Wait for observations; check the selected range, disk space and `history` logs. |
 | Cannot restore configuration | Same Cube, valid file version/rooms, no pending commands, writable data directory. |

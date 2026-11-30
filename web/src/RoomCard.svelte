@@ -1,7 +1,7 @@
 <script>
   import ReadingAge from './ReadingAge.svelte';
   import { request } from './api.js';
-  import { roomControlDevice } from './rooms.js';
+  import { roomControlDevice, roomWarnings } from './rooms.js';
   import { roomControls, syncControls, controlRequest } from './controls.js';
   import { tabKeydown } from './tabs.js';
   import Icon from './Icon.svelte';
@@ -30,15 +30,7 @@
     controls = syncControls({ ...controls, address: device.address }, device);
   $: drafts.set(room.id, controls);
   $: edited = controls.tempEdited || controls.modeEdited;
-  $: warning = [
-    room.members.some((unit) => unit.batteryLow) ? 'Low battery' : '',
-    room.members.some((unit) => unit.linkError || unit.deviceError)
-      ? 'Device warning'
-      : '',
-    room.targetMixed || room.scheduleMixed ? 'Settings differ' : '',
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  $: warning = roomWarnings(room).join(' · ');
   $: valve =
     room.members.find((unit) => unit.address === tab) || room.members[0];
   const temperature = (value) =>

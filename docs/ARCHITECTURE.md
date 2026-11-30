@@ -28,6 +28,7 @@ flowchart LR
 | `internal/cube/transport.go` | TCP sessions, deadlines and polling |
 | `internal/cube/ingest.go` | Merge decoded observations into cached state |
 | `internal/cube/commands.go` | Submit, journal and execute user intents |
+| `internal/cube/command_errors.go` | Recorded-command diagnostics and per-device recovery before explicit writes |
 | `internal/cube/reliability.go` | Restart recovery, dispatch validation and readback reconciliation |
 | `internal/cube/protocol.go` | Pure frame decoding and native command encoding |
 | `internal/cube/settings.go`, `discovery.go` | Cube identity, connection and timezone settings; LAN discovery |
@@ -72,6 +73,8 @@ Holiday overrides use local Cube time and thirty-minute expiry steps. Future exc
 4. Send through the serialized transport, then reconcile later readback for up to two minutes.
 
 Definitely unsent commands can recover after restart. Attempted commands become interrupted and are never blindly replayed. The entire recovered journal is validated before any work is queued. A multi-command programme update can partially succeed; acceptance/cached readback cannot independently prove radio delivery.
+
+The L-message error bit is a recorded Cube command error, with its failed-command byte retained for diagnostics. Explicit room writes acknowledge existing errors with per-device `r:01` commands before RF settings packets; original status is backed up first. Each clear uses the normal journal/acknowledgement path and stops on failure. Polling never clears errors, and a clear is not proof of fresh radio delivery or a repaired valve.
 
 Groups are reusable room selections. Exceptions persist per-room operation results, distinguish missed starts from success and prevent overlapping room overrides.
 

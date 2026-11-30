@@ -58,11 +58,11 @@
     </div>
     <div>
       <dt>Status</dt>
-      <dd>
+      <dd title={unit.errorDetail || ''}>
         {unit.linkError
           ? 'Link error'
           : unit.deviceError
-            ? 'Device error'
+            ? unit.errorDetail || 'Cube command error'
             : unit.mode || 'Unknown'}
       </dd>
     </div>
