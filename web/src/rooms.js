@@ -23,6 +23,9 @@ export function buildRooms(rooms, devices) {
     const modes = [
       ...new Set(valid.map((device) => device.mode).filter(Boolean)),
     ];
+    // An average is only as recent as its oldest contributing observation.
+    const sources = wall ? [wall] : readings;
+    const observed = sources.map((device) => Date.parse(device.actualUpdated));
     return {
       ...room,
       members,
@@ -33,6 +36,10 @@ export function buildRooms(rooms, devices) {
           ? readings.reduce((sum, device) => sum + device.actual, 0) /
             readings.length
           : null),
+      actualUpdated:
+        observed.length && observed.every(Number.isFinite)
+          ? new Date(Math.min(...observed)).toISOString()
+          : null,
       measurement: wall
         ? 'Wall thermostat'
         : readings.length > 1
@@ -40,7 +47,7 @@ export function buildRooms(rooms, devices) {
           : readings.length
             ? members.filter((device) => device.type !== 3).length > 1
               ? `1 of ${members.filter((device) => device.type !== 3).length} valve temperatures available`
-              : 'Cached thermostat reading'
+              : 'Last reported temperature'
             : 'No measurement reported',
       target: targets.length === 1 ? targets[0] : null,
       mode: modes.length === 1 ? modes[0] : '',

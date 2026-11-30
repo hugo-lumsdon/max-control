@@ -100,17 +100,19 @@
         </option>{/each}
     </optgroup>{/if}
 </select>
-<details
-  class="preset-menu weekly-save"
-  bind:this={panel}
-  ontoggle={() => {
-    if (panel.open) {
-      name = selected?.name || '';
-      notice = '';
-    }
-  }}
->
-  <summary>Save…</summary>
+<details class="preset-menu weekly-save" bind:this={panel}>
+  <!-- Initialise before opening: the asynchronous toggle event can otherwise
+       erase a name entered immediately after the panel becomes visible. -->
+  <summary
+    onclick={() => {
+      if (!panel.open) {
+        name = selected?.name || '';
+        notice = '';
+      }
+    }}
+  >
+    Save…
+  </summary>
   <div class="preset-panel">
     <label for="week-name">Weekly schedule name</label>
     <input

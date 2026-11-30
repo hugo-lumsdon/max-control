@@ -1,4 +1,5 @@
 <script>
+  import ReadingAge from './ReadingAge.svelte';
   import BoostTimer from './BoostTimer.svelte';
   export let operations = [];
   export let members = [];
@@ -18,6 +19,9 @@
       </div>
       <div>
         <span>Temperature</span><strong>{temperature(unit.actual)}°C</strong>
+        {#if unit.actual != null}<ReadingAge
+            timestamp={unit.actualUpdated}
+          />{/if}
         {#if unit.actual == null}<small>
             {unit.valid ? 'Not reported by Cube' : 'Data unavailable'}
           </small>{/if}
