@@ -164,21 +164,26 @@ func (c *Client) commandsLocked(op *Operation) ([]string, error) {
 		return nil, fmt.Errorf("invalid saved programme")
 	}
 	commands := []string{}
-	for day, p := range op.Schedule {
-		changed := false
-		for _, member := range c.devices {
-			if member.RoomID == d.RoomID && member.Type >= 1 && member.Type <= 3 && (len(member.Schedule) <= day || !reflect.DeepEqual(member.Schedule[day], p)) {
-				changed = true
-			}
+	// Room-level intent does not imply room-broadcast configuration. Profiles
+	// must reach every thermostat explicitly; one grouped write can update only
+	// its addressed member while leaving the other valve's resident week stale.
+	// FHEM's ConfigWeekProfile sends with flags=00 and groupId=00 as well.
+	for _, member := range c.state.Devices {
+		if member.RoomID != d.RoomID || member.Type < 1 || member.Type > 3 {
+			continue
 		}
-		if changed {
-			w, e := Program(d.Address, d.RoomID, day, p)
-			if e != nil {
-				return nil, e
+		for day, periods := range op.Schedule {
+			if len(member.Schedule) > day && reflect.DeepEqual(member.Schedule[day], periods) {
+				continue
 			}
-			commands = append(commands, w...)
+			wires, err := Program(member.Address, 0, day, periods)
+			if err != nil {
+				return nil, err
+			}
+			commands = append(commands, wires...)
 		}
 	}
+
 	return commands, nil
 }
 func sameOperationScope(a, b *Operation, devices map[string]*Device) bool {
@@ -231,7 +236,18 @@ func (c *Client) matchesLocked(op *Operation) bool {
 			if !member.Valid || member.Mode != op.Mode {
 				return false
 			}
-			if op.Kind != "resume" && (member.Target == nil || *member.Target != op.Temperature) {
+			if op.Kind == "resume" {
+				// An errored valve can briefly echo the requested target before
+				// reverting. Matching values do not establish successful Resume.
+				if member.DeviceError || member.LinkError {
+					return false
+				}
+				wall, known := scheduleClock(c.state, time.Now())
+				p, ok := schedulePeriod(member, wall)
+				if !known || !ok || member.Target == nil || *member.Target != p.Temperature {
+					return false
+				}
+			} else if member.Target == nil || *member.Target != op.Temperature {
 				return false
 			}
 		}
@@ -258,6 +274,9 @@ func (c *Client) reconcileLocked(now time.Time) {
 		case c.state.Connected && c.matchesLocked(op):
 			op.Status = "confirmed"
 			op.Detail = "Settings match Cube readback; radio delivery time is not available."
+			if op.Kind == "resume" {
+				op.Detail = "Auto mode and current scheduled targets match Cube readback; radio delivery time is not available."
+			}
 			if op.Mode == "holiday" {
 				op.Detail = "Temperature and Holiday mode match Cube readback; expiry is not independently verified."
 			}

@@ -140,10 +140,11 @@
     History recording failed: {data.error}. See Logs.
   </div>{/if}
 <p class="hint">
-  One observation per minute. Cube readings may be cached; gaps mean unavailable
-  data or time when this app was stopped. Oldest data rolls off at the disk cap. {#if data.interval > 60}Measured
-    values are averaged into {Math.ceil(data.interval / 60)}-minute buckets;
-    targets use the last observation.{/if}
+  One sample per minute, not one new valve measurement. Values may repeat; gaps
+  mean unavailable data or time when this app was stopped. Oldest data rolls off
+  at the disk cap. {#if data.interval > 60}Measured values are averaged into {Math.ceil(
+      data.interval / 60,
+    )}-minute buckets; targets use the last observation.{/if}
 </p>
 <div
   class="body-tabs room-history-tabs"
@@ -267,7 +268,7 @@
             </span>{:else if reading?.mixed}<span>
               Valve targets differ
             </span>{:else if reading?.cached}<span>
-              Includes cached measurement
+              Includes a repeated last reported value
             </span>{/if}
         </div>
         <details class="history-values">
@@ -289,7 +290,7 @@
                       : point.mixed
                         ? 'Targets differ'
                         : point.cached
-                          ? 'Cached'
+                          ? 'Last reported value repeated'
                           : 'Cube observation'}
                   </td>
                 </tr>{/each}

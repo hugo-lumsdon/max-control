@@ -14,7 +14,7 @@ One graph represents one room, including rooms containing several valves. A vali
 
 The recorder stores at most one observation per room per UTC minute. It runs even when no browser is open. Recording begins after startup; there is no historical import or backfill from the Cube. A change inside a minute can appear in the following sample rather than immediately.
 
-A recent Cube read does not prove a fresh radio measurement. Retained measured values are recorded as cached observations and labelled accordingly. Even a value present in a packet is still a Cube observation. History does not establish physical RF delivery or actual heating response.
+A recent Cube read does not prove a fresh radio measurement. Retained measured values are recorded as cached observations and labelled accordingly. A repeated packet does not reset freshness: a temperature first observed before the sample minute is marked retained, as is an unknown observation age. Earlier files retain their original flags; they cannot retrospectively establish measurement freshness. Even a value present in a packet is still a Cube observation. History does not establish physical RF delivery or actual heating response.
 
 Offline snapshots, or snapshots not refreshed for more than ninety seconds, produce unavailable points. Missing measured/target values break their own series rather than turning into zero. Longer recording gaps also break the lines. The application does not fabricate data for time when it was stopped.
 

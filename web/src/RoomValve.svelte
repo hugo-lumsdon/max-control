@@ -31,8 +31,18 @@
       </dd>
     </div>
     <div>
-      <dt>Target</dt>
+      <dt>Reported target</dt>
       <dd>{temp(unit.target)}</dd>
+    </div>
+    <div>
+      <dt>Programme now</dt>
+      <dd
+        title={unit.targetDiffers
+          ? 'Reported target differs from the programme'
+          : ''}
+      >
+        {temp(unit.scheduledTarget)}
+      </dd>
     </div>
     <div>
       <dt>Valve open</dt>

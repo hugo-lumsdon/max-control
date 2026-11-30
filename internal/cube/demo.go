@@ -26,6 +26,7 @@ func (c *Client) seed() {
 		d.TemperatureReported = true
 		d.ActualUpdated = d.Updated
 		d.LastValid = d.Updated
+		target = programmedTemperature(d, time.Now(), "Europe/London")
 		d.LastKnownActual = d.Actual
 		d.LastKnownTarget = d.Target
 		d.LastKnownValve = d.Valve
@@ -73,6 +74,9 @@ func (c *Client) expireDemo(now time.Time) {
 		if d := c.devices[address]; d != nil && d.Mode == "boost" {
 			d.Mode = boost.Mode
 			value := boost.Target
+			if boost.Mode == "auto" {
+				value = programmedTemperature(d, now, c.state.CubeTimezone)
+			}
 			d.Target = &value
 		}
 		delete(c.demoBoosts, address)
@@ -101,4 +105,20 @@ func (c *Client) expireDemo(now time.Time) {
 		}
 		delete(c.demoEnds, room)
 	}
+	// Auto follows transitions unless a user setpoint is holding until the next
+	// period boundary. Manual, Holiday and active Boost never get overwritten.
+	for _, d := range c.devices {
+		if d.Mode != "auto" {
+			continue
+		}
+		if until, ok := c.demoAutoUntil[d.Address]; ok && now.Before(until) {
+			continue
+		}
+		delete(c.demoAutoUntil, d.Address)
+		if p, ok := schedulePeriod(d, now.In(zone)); ok {
+			v := p.Temperature
+			d.Target = &v
+		}
+	}
+
 }

@@ -16,7 +16,7 @@ Try `--demo` without connecting to hardware. Demo data uses a separate subdirect
 
 ## Rooms
 
-**Rooms** shows measured temperature, reported target and status. A wall thermostat supplies the room measurement when available; otherwise available valve readings are averaged. Missing measurements do not mean a valve has failed. Radio errors are shown only when the Cube reports them.
+**Rooms** shows measured temperature, reported target and status. A wall thermostat supplies the room measurement when available; otherwise available valve readings are averaged. Missing measurements do not mean a valve has failed. Radio errors are shown only when the Cube reports them. A target-difference warning compares each valve’s reported target with its programme at the current Cube time. It can indicate a temporary override or lagging Cube status; the app never silently replaces the reported value. Valve details show both values.
 
 ### Temperature age
 
@@ -81,7 +81,7 @@ Loading or saving changes only the draft/library. **Apply week to …** sends th
 
 ## Temperature history
 
-Choose **History**, then a room tab. Display measured temperature, reported valve target or both; select the time range. Hover for a reading or expand **Recent samples**. Missing data and recording interruptions leave gaps. Cached observations are labelled.
+Choose **History**, then a room tab. Display measured temperature, reported valve target or both; select the time range. Hover for a reading or expand **Recent samples**. Missing data and recording interruptions leave gaps. Repeated last-reported values are labelled; minute samples are not independent valve measurements.
 
 ![Temperature history](images/temperature-history.jpg)
 

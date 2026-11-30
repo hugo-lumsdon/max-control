@@ -104,7 +104,10 @@ test('keyboard graph edits persist only to selected days and room', async ({
     .getByRole('button', { name: 'Apply week to 1 room', exact: true })
     .click();
   await expect(
-    page.getByText('Room programme applied in simulator.', { exact: true }),
+    page.getByText(
+      'Programme confirmed for all selected rooms by Cube readback.',
+      { exact: true },
+    ),
   ).toBeVisible();
   const snapshot = await state(request, app);
   expect(snapshot.devices[0].schedule[4][0].temperature).toBe(16.5); // wire Wednesday
@@ -384,9 +387,12 @@ test('an unverified operation keeps the draft and original revert baseline', asy
   await expect(pointTemperature(page)).toBeDisabled();
   status = 'unverified';
   await expect(
-    page.getByText('Programme unverified. Inspect Activity before retrying.', {
-      exact: true,
-    }),
+    page.getByText(
+      'Programme needs attention: Living room: unverified. Inspect Activity before retrying.',
+      {
+        exact: true,
+      },
+    ),
   ).toBeVisible({ timeout: 10_000 });
   await expect(pointTemperature(page)).toHaveValue('22');
   await page.getByRole('button', { name: 'Revert Mon edits' }).click();
@@ -1245,4 +1251,94 @@ test('temperature observations appear automatically and age without a reload', a
   await expect(
     page.getByLabel(/Last reported temperature: \ds ago/),
   ).toBeVisible();
+});
+
+test('schedule mismatch is visible without changing the reported target', async ({
+  page,
+}) => {
+  await page.route('**/api/state', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    const d = data.devices[0];
+    d.target = 18;
+    d.scheduledTarget = 21.5;
+    d.targetDiffers = true;
+    d.batteryLow = true;
+    d.deviceError = true;
+    await route.fulfill({ response, json: data });
+  });
+  await filterRoom(page, 'Living room');
+  await expect(
+    page.getByRole('spinbutton', { name: 'Target temperature', exact: true }),
+  ).toHaveValue('18');
+  await expect(
+    page.getByText('Programme 21.5°C · target differs', { exact: true }),
+  ).toBeVisible();
+  await page.getByRole('tab', { name: 'Valve details', exact: true }).click();
+  await expect(page.getByText('Programme now', { exact: true })).toBeVisible();
+  await expect(page.locator('.card-valve')).toContainText('21.5°C');
+  expect(
+    await page.locator('.room-card').evaluate((node) => {
+      const pane = node.querySelector('.room-card-content');
+      return pane.scrollHeight > pane.clientHeight + 1;
+    }),
+  ).toBe(false);
+  await page.getByRole('tab', { name: 'Control', exact: true }).click();
+  expect(
+    await page.locator('.room-card').evaluate((node) => {
+      const pane = node.querySelector('.room-card-content');
+      return pane.scrollHeight > pane.clientHeight + 1;
+    }),
+  ).toBe(false);
+  await page.getByLabel('Room display', { exact: true }).selectOption('table');
+  await expect(
+    page.getByText('Target differs · programme 21.5°C', { exact: false }),
+  ).toBeVisible();
+});
+
+test('multi-room partial delivery never becomes an all-rooms success', async ({
+  page,
+}) => {
+  let second = 'accepted';
+  await page.route('**/api/apply', (route) =>
+    route.fulfill({
+      json: [
+        { room: 1, operation: 'a' },
+        { room: 2, operation: 'b' },
+      ],
+    }),
+  );
+  await page.route('**/api/state', async (route) => {
+    const response = await route.fetch();
+    const data = await response.json();
+    data.operations = [
+      { id: 'a', kind: 'schedule', status: 'confirmed' },
+      { id: 'b', kind: 'schedule', status: second },
+    ];
+    await route.fulfill({ response, json: data });
+  });
+  await pointTemperature(page).fill('22');
+  await page.locator('.destination-menu summary').click();
+  await page.getByRole('checkbox', { name: 'Kitchen', exact: true }).check();
+  await page.locator('.destination-menu summary').click();
+  await page
+    .getByRole('button', { name: 'Apply week to 2 rooms', exact: true })
+    .click();
+  await expect(pointTemperature(page)).toBeDisabled();
+  second = 'unverified';
+  await expect(
+    page.getByText(
+      'Programme needs attention: Kitchen: unverified. Inspect Activity before retrying.',
+      { exact: true },
+    ),
+  ).toBeVisible({ timeout: 10000 });
+  await expect(
+    page.getByText('Unsaved changes', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      'Programme confirmed for all selected rooms by Cube readback.',
+      { exact: true },
+    ),
+  ).toHaveCount(0);
 });

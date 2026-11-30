@@ -54,7 +54,7 @@ The planner protects its file and exceptions with one mutex. History and diagnos
 
 ## Rooms, programmes and time
 
-A native room is the control boundary: one requested programme, target and mode, even with several valves. Commands use native room addressing. Per-valve observations remain separate. A wall thermostat supplies the room measurement when available; otherwise valid valve readings are averaged. Conflicting valve targets/programmes are flagged.
+A native room is the control boundary: one requested programme, target and mode, even with several valves. Target/mode commands use native room addressing. Weekly profiles are sent individually to every changed thermostat using flags/group zero; a single room-broadcast profile does not reliably update every member. Per-valve observations remain separate. A wall thermostat supplies the room measurement when available; otherwise valid valve readings are averaged. Conflicting valve targets/programmes are flagged.
 
 Cube receipt timestamps do not establish fresh radio measurements. `ActualUpdated` records when a different temperature was first observed; repeated identical Cube replies do not reset it. `ReadingAge.svelte` advances the displayed age independently of polling. Room averages use the oldest contributing observation; wall thermostat readings take precedence. Live measurements remain in memory only and are not restored from history or logs at startup. Missing temperature fields and retained observations stay distinct from link-error flags.
 
@@ -118,3 +118,5 @@ Room ticks for a named week are derived from all seven reported days, with redun
 Room ordering and named display sections live in browser storage, scoped to the Cube serial. Cards and table share this layout; table sorting operates within sections. Layout changes never alter native Cube rooms or dispatch heating commands.
 
 Optional point names are stored separately from native period values in preset metadata. Editor drafts decorate points for copying/undo, then strip names at the HTTP hardware boundary. Cube readback maps labels by start time, so redundant points cannot shift a name onto the wrong period. Names are unique per day and may repeat across days/weeks. Configuration import is bounded at 8 MiB, including JSON escaping of the largest valid template library. Restored nested slices are owned by the planner.
+
+Resume verification requires Auto mode and each member’s target to match its current programme using a recent Cube wall clock. Unknown clocks or incomplete programmes cannot confirm Resume. Snapshot-only scheduled targets support discrepancy warnings without overwriting hardware observations. Multi-room programme application tracks all requested operations, including queue rejection and partial failure.
