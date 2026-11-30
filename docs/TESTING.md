@@ -35,7 +35,7 @@ For one browser: `npm run test:e2e -- --project=chromium`. For the browser repor
 | Planner | Groups, presets, copy ownership, exceptions, overlap, persistence and failed-restore rollback |
 | History | Disk cap, chunk eviction, restart, checksums, partial tails, gaps, aggregation and I/O failures |
 | API | Validation, CRUD, backup/restore, exports, storage errors and Host/Origin protections |
-| Browser | Graph editing/undo, day/weekly presets, point names and wire isolation, named-week room ticks, drag ordering/floors, inline controls, conflicts, downloads, tabs, scrolling and automatic temperature/age updates |
+| Browser | Graph editing/undo, day/weekly presets, point names and wire isolation, named-week room ticks, drag ordering/floors, inline controls, conflicts, downloads, tabs, scrolling and automatic temperature/age updates and immediate weekly-name entry |
 
 Use the coverage commands above for current statement coverage. Browser subprocess execution is not included in unit coverage.
 
