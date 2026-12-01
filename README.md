@@ -1,6 +1,6 @@
-# MAX! Control
+# MAX! Control for eQ-3 / ELV MAX! Cube
 
-A standalone controller for eQ-3 MAX! Cubes running their original firmware.
+A standalone heating controller for eQ-3 / ELV MAX! Cube (MaxCube) systems running their original firmware. Visual weekly schedules and room-temperature history in one executable for Windows, macOS and Linux.
 
 This started as a replacement for the old, unsupported Java-based **MAX! Software**. Integrations with platforms such as Home Assistant exist, but I wanted something simpler: **download one executable, run it, and control the heating in a browser**. No installation, Java, Docker or home-automation server required.
 
