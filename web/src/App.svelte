@@ -432,6 +432,18 @@
         is available.
       </div>{/if}
     {#if error}<div class="banner error" role="alert">{error}</div>{/if}
+    {#if state.configurationWarning}<div class="banner error" role="alert">
+        {state.configurationWarning}
+        <button onclick={checkCube}>Poll Cube</button>
+        <button
+          onclick={() => {
+            settingsTab = 'recovery';
+            go('system');
+          }}
+        >
+          Recovery
+        </button>
+      </div>{/if}
     {#if !state.connected}<div class="banner error" role="status">
         Waiting for the Cube at {state.address || 'automatic discovery'}. {state.error ||
           'Connecting…'}
@@ -718,7 +730,11 @@
                   five-minute boundaries and finish at 24:00.
                 </p>{/if}{:else}<div class="empty">
                 <h2>Waiting for a weekly programme</h2>
-                <p>Connect the Cube to import your existing routines.</p>
+                <p>
+                  {state.connected
+                    ? 'The Cube has not supplied any valve programmes.'
+                    : 'Connect the Cube to import your existing routines.'}
+                </p>
               </div>{/if}
             {#if notice}<div class="notice" role="status">{notice}</div>{/if}
           </div>

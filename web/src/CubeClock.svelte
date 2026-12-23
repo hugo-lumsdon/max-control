@@ -10,6 +10,7 @@
     {state.cubeTime?.slice(11) || '—'}
   </time>
   <small>
+    {state.cubeTimeEstimated ? 'Estimated · ' : ''}
     {state.detectedTimezone || 'Timezone unknown'} · {state.cubeTimeReadAt
       ? 'read ' + age(state.cubeTimeReadAt)
       : 'not reported'}

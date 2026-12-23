@@ -14,6 +14,7 @@ Written in Go with an embedded Svelte interface. Generated using **OpenAI Codex*
 - Automatically updating room temperatures with small age indicators; no previous readings restored at startup.
 - Measured/target temperature history in compact flat files with a configurable disk cap.
 - Cube discovery, timed device pairing, connection/clock settings and searchable logs.
+- Persistent polling, automatic healthy-configuration backups, and guided recovery if the Cube loses its device list.
 
 ![Weekly programme editor](docs/images/weekly-schedule.jpg)
 

@@ -229,6 +229,54 @@ test('rejected API writes remain visible and keep the schedule draft', async ({
   ).toBeEnabled();
 });
 
+test('empty Cube metadata warns without blocking pairing and recovers on polling', async ({
+  page,
+  request,
+  app,
+}) => {
+  let empty = true;
+  const warning =
+    'Cube returned no room or device list (empty M: frame). If rooms are missing unexpectedly, check or restart the Cube before pairing devices again.';
+  await page.route('**/api/state', async (route) => {
+    const response = await route.fetch();
+    const snapshot = await response.json();
+    if (empty) {
+      snapshot.rooms = [];
+      snapshot.devices = [];
+      snapshot.configurationWarning = warning;
+    }
+    await route.fulfill({ response, json: snapshot });
+  });
+  await page.reload();
+  await expect(
+    page.getByRole('alert').filter({ hasText: warning }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('The Cube has not supplied any valve programmes.'),
+  ).toBeVisible();
+  await expect(page.getByText(/Waiting for the Cube at/)).toHaveCount(0);
+  await navigation(page, 'Rooms').click();
+  await expect(
+    page.getByRole('heading', { name: 'Living room', exact: true }),
+  ).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add device', exact: true }).click();
+  await page.getByLabel('Device name', { exact: true }).fill('New valve');
+  await page.getByLabel('New room name', { exact: true }).fill('New room');
+  await expect(
+    page.getByRole('button', { name: 'Start pairing', exact: true }),
+  ).toBeEnabled();
+  // A later observation restores rooms without a page reload or any hardware write.
+  await navigation(page, 'Rooms').click();
+  empty = false;
+  await expect(
+    page.getByRole('alert').filter({ hasText: warning }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole('heading', { name: 'Living room', exact: true }),
+  ).toBeVisible();
+  expect((await state(request, app)).operations).toHaveLength(0);
+});
+
 test('offline and invalid device observations do not become invented temperatures', async ({
   page,
 }) => {
@@ -1363,4 +1411,133 @@ test('multi-room partial delivery never becomes an all-rooms success', async ({
       { exact: true },
     ),
   ).toHaveCount(0);
+});
+
+test('guided recovery shows saved valves, pairing progress and automatic completion', async ({
+  page,
+}) => {
+  let phase = 'missing',
+    calls = [];
+  await page.route('**/api/state', async (route) => {
+    const response = await route.fetch(),
+      snapshot = await response.json();
+    snapshot.recovery = {
+      status: phase === 'done' ? 'ready' : 'needs-pairing',
+      detail:
+        phase === 'done'
+          ? 'Healthy configuration is backed up locally.'
+          : 'Device links are missing. Use guided re-pairing.',
+      backupAt: '2026-12-01T12:00:00Z',
+      devices: [
+        {
+          address: '123456',
+          serial: 'TEST000001',
+          name: 'Saved radiator',
+          room: 'Bedroom',
+          present: phase === 'done',
+          paired: false,
+        },
+      ],
+    };
+    if (phase !== 'done') {
+      snapshot.rooms = [];
+      snapshot.devices = [];
+      snapshot.configurationWarning =
+        'Cube returned no room or device list (empty M: frame).';
+      if (phase === 'listening')
+        snapshot.pairing = {
+          status: 'listening',
+          detail: 'Put the selected valve into pairing mode.',
+          until: new Date(Date.now() + 60000).toISOString(),
+          roomId: 4,
+          roomName: 'Bedroom',
+          name: 'Saved radiator',
+          recoveryAddress: '123456',
+        };
+    }
+    await route.fulfill({ response, json: snapshot });
+  });
+  await page.route('**/api/recovery', async (route) => {
+    calls.push(route.request().postDataJSON());
+    phase = 'listening';
+    await route.fulfill({ status: 202, json: { status: 'listening' } });
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Recovery', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Cube recovery', exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole('tabpanel')).toHaveCount(1);
+  await expect(
+    page.getByRole('heading', { name: 'Configuration backup', exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByText('TEST000001 · 123456', { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Re-pair valve', exact: true })
+    .click();
+  expect(calls).toEqual([{ action: 'pair', address: '123456' }]);
+  await expect(page.getByRole('heading', { name: /Listening/ })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Re-pair valve', exact: true }),
+  ).toBeDisabled();
+  phase = 'done';
+  await expect(
+    page.getByText('Healthy configuration is backed up locally.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Re-pair valve', exact: true }),
+  ).toHaveCount(0);
+  await navigation(page, 'Rooms').click();
+  await expect(
+    page.getByRole('heading', { name: 'Living room', exact: true }),
+  ).toBeVisible();
+});
+
+test('recovery failures stay visible and do not claim a successful restore', async ({
+  page,
+}) => {
+  await page.route('**/api/state', async (route) => {
+    const response = await route.fetch(),
+      snapshot = await response.json();
+    snapshot.recovery = {
+      status: 'uncertain',
+      detail: 'Automatic retry is blocked; inspect Logs.',
+      backupAt: '2026-12-01T12:00:00Z',
+      devices: [
+        {
+          address: '123456',
+          serial: 'TEST000001',
+          name: 'Saved valve',
+          room: 'Bedroom',
+          present: false,
+          paired: false,
+        },
+      ],
+    };
+    await route.fulfill({ response, json: snapshot });
+  });
+  await page.route('**/api/recovery', (route) =>
+    route.fulfill({ status: 400, body: 'Recovery storage is unavailable' }),
+  );
+  await page.reload();
+  await navigation(page, 'Settings').click();
+  await page.getByRole('tab', { name: 'Recovery', exact: true }).click();
+  await expect(
+    page.getByText('Automatic retry is blocked; inspect Logs.', {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Re-pair valve', exact: true })
+    .click();
+  await expect(
+    page
+      .getByRole('alert')
+      .filter({ hasText: 'Recovery storage is unavailable' }),
+  ).toBeVisible();
+  await expect(page.getByText('Restored', { exact: true })).toHaveCount(0);
 });

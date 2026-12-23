@@ -17,6 +17,11 @@ func (c *Client) configurePaired(conn net.Conn, reader *bufio.Reader, device Dev
 	devices := make([]Device, 0, len(c.state.Devices)+1)
 	peers := []Device{}
 	var source *Device
+	if pairing.RecoveryAddress != "" {
+		if saved := c.recoveryDeviceLocked(pairing.RecoveryAddress); saved != nil {
+			source = &Device{Schedule: cloneWeek(saved.Schedule)}
+		}
+	}
 	for _, existing := range c.state.Devices {
 		if existing.Address == device.Address {
 			continue
@@ -24,7 +29,7 @@ func (c *Client) configurePaired(conn net.Conn, reader *bufio.Reader, device Dev
 		devices = append(devices, *existing)
 		if pairing.RoomID != 0 && existing.RoomID == pairing.RoomID && existing.Type >= 1 && existing.Type <= 4 {
 			peers = append(peers, *existing)
-			if existing.Type <= 3 && (source == nil || existing.Type == 3) {
+			if pairing.RecoveryAddress == "" && existing.Type <= 3 && (source == nil || existing.Type == 3) {
 				copy := *existing
 				source = &copy
 			}
@@ -109,6 +114,7 @@ func (c *Client) configurePaired(conn net.Conn, reader *bufio.Reader, device Dev
 			device.Mode = source.Mode
 			setpoint, err = Setpoint(device.Address, 0, *source.Target, source.Mode)
 		} else {
+			device.Mode = "auto"
 			setpoint, err = Resume(device.Address, 0)
 		}
 		if err != nil {
@@ -179,6 +185,17 @@ func (c *Client) simulatePairing(cancel <-chan struct{}) {
 		}
 		c.state.Rooms = append(c.state.Rooms, Room{ID: room, Name: pairing.RoomName, Address: "f00001"})
 	}
+	if pairing.RecoveryAddress != "" {
+		found := false
+		for _, r := range c.state.Rooms {
+			if r.ID == room {
+				found = true
+			}
+		}
+		if !found {
+			c.state.Rooms = append(c.state.Rooms, Room{ID: room, Name: pairing.RoomName, Address: pairing.RecoveryAddress})
+		}
+	}
 	address := "f00001"
 	for i := 1; c.devices[address] != nil; i++ {
 		address = fmt.Sprintf("f0%04x", i+1)
@@ -197,7 +214,16 @@ func (c *Client) simulatePairing(cancel <-chan struct{}) {
 			break
 		}
 	}
+	if saved := c.recoveryDeviceLocked(pairing.RecoveryAddress); saved != nil {
+		address = saved.Address
+		schedule = cloneWeek(saved.Schedule)
+	}
 	device := &Device{Type: 1, Address: address, Serial: "SIM0000001", Name: pairing.Name, RoomID: room, Target: &target, Actual: &actual, Valve: &valve, Valid: true, Mode: "auto", Schedule: schedule, Updated: time.Now().Format(time.RFC3339)}
+	if saved := c.recoveryDeviceLocked(pairing.RecoveryAddress); saved != nil {
+		device.Serial = saved.Serial
+		device.Type = saved.Type
+		target = programmedTemperature(device, time.Now(), c.state.CubeTimezone)
+	}
 	c.devices[address] = device
 	c.state.Devices = append(c.state.Devices, device)
 	pairing.Device = device

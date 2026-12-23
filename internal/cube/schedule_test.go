@@ -189,3 +189,21 @@ func TestResumeDoesNotConfirmErroredMemberWithMatchingTarget(t *testing.T) {
 		t.Fatal("battery warning alone must not be treated as a delivery failure")
 	}
 }
+
+func TestPersistentCubeClockAdvancesAcrossDSTOnlyWithRecentLiveReads(t *testing.T) {
+	now := time.Date(2026, 10, 25, 1, 30, 0, 0, time.UTC)
+	s := State{Connected: true, PersistentConnection: true, CubeTimezone: "Europe/London", CubeTime: "2026-10-25T00:30", CubeTimeReadAt: now.Add(-2 * time.Hour).Format(time.RFC3339), LastSync: now.Format(time.RFC3339)}
+	wall, ok := scheduleClock(s, now)
+	if !ok || wall.Hour() != 1 || wall.Minute() != 30 {
+		t.Fatal("Cube clock failed DST transition", wall, ok)
+	}
+	s.LastSync = now.Add(-2 * time.Minute).Format(time.RFC3339)
+	if _, ok = scheduleClock(s, now); ok {
+		t.Fatal("stale live read trusted")
+	}
+	s.LastSync = now.Format(time.RFC3339)
+	s.PersistentConnection = false
+	if _, ok = scheduleClock(s, now); ok {
+		t.Fatal("disconnected clock extrapolated")
+	}
+}

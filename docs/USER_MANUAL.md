@@ -122,6 +122,18 @@ Pairing needs radio usage below 80% and no pending commands. Writes pause during
 
 ![Add device](images/pairing.jpg)
 
+## Cube recovery
+
+Open **Settings → Recovery** to see the last healthy backup and any missing valves. The app keeps two configuration versions automatically, bound to the Cube's serial number. Empty or incomplete device lists do not replace the healthy backup. Existing complete pre-write snapshots can supply the first backup after upgrading.
+
+If only room metadata is missing, the app can restore it after two successful reads prove every saved device still has matching configuration and a live record. It writes no heating settings, verifies a new greeting, and blocks automatic retries after an uncertain attempt.
+
+If device links are missing, select **Re-pair valve**, then put that physical valve into pairing mode using its manual. The app checks its address and serial before restoring its room, links to existing room members and saved weekly programme in Auto. Repeat for each missing valve. Wrong devices are rejected before setup. **Retry device setup** handles interrupted setup; **Restore week** handles a known valve whose programme differs. Temporary overrides and measured temperatures are never restored. Other valve parameters are retained by the device, not rewritten by this recovery flow.
+
+Normal twenty-second polls reuse one TCP connection. Explicit writes/pairing and a changed live inventory may obtain a fresh greeting; failed connections reconnect on a later poll. This reduces connection churn but does not guarantee protection against Cube firmware or hardware faults. During long sessions the displayed Cube clock is advanced from its last sample and labelled **Estimated**.
+
+![Guided Cube recovery](images/recovery.png)
+
 ## Logs and troubleshooting
 
 Choose **Logs** in the sidebar. **Logs** and **Devices** are separate tabs. Logs have their own scrollbars, a search field and a severity filter. Search messages, component names, device addresses or operation IDs. **Download logs** exports JSON lines. Device-specific links open the same log view with its filter filled in.
@@ -132,6 +144,7 @@ The Devices tab shows received status, temperature provenance, timestamps and ha
 | --- | --- |
 | Cannot open the app | Terminal output, process still running, correct port; default is 8080. |
 | Cube offline | Address, LAN reachability, another client using its connection; inspect Logs. |
+| Cube returns no room or device list | The Cube is reachable but sent an empty `M:` frame. Check or power-cycle it before pairing again. Saved presets remain available; diagnostic snapshots are not an automatic hardware restore. |
 | No measured temperature | Some packets omit it. Wait for a temperature report; check valid status and actual error flags. |
 | Cube command error | Check the failed command in valve details or Logs → Devices. Inspect Activity if recovery fails. |
 | Change not confirmed | Activity detail, radio allowance and later polls. Readback is checked for up to two minutes. |

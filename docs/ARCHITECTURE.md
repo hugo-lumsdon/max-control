@@ -67,6 +67,14 @@ Holiday overrides use local Cube time and thirty-minute expiry steps. Future exc
 
 ## Writes and recovery
 
+Normal polling retains one TCP session and requests `l:` every twenty seconds. One `ioMu` owner reads/writes at a time; explicit writes and pairing replace the polling session for a fresh greeting and configuration verification. A changed live inventory triggers one full-greeting probe, rather than reconnecting continuously. Transport failures discard the session; the next worker poll reconnects. RF commands with uncertain acknowledgement are never retried by connection recovery.
+
+`backup.go` keeps two atomic, versioned configuration snapshots under `recovery/`, excluding observations and temporary targets. A complete, serial-bound configuration is required; empty metadata, incomplete fragments, missing members, pending writes and active pairing cannot replace the healthy baseline. Startup can import one of the eight newest complete legacy diagnostic snapshots. Each recovery file is capped at 1 MiB when read.
+
+Automatic metadata repair requires two complete reads, the same Cube serial, matching C-message identities/rooms for every saved device and an exact live-address set. It writes only native `m:` metadata, with a durable attempt marker before the first byte, then verifies a fresh greeting. Uncertain attempts survive restart and block replay. Guided re-pairing is explicit and checks address, serial and type before setup, restores saved room IDs and weekly programmes, links recovered room members, and resumes Auto without restoring transient temperature overrides. Existing pairing journals retain interrupted setup progress.
+
+Persistent sessions advance the last sampled Cube wall clock using elapsed time and its IANA zone while live reads remain recent, including DST transitions. The GUI labels extrapolated clocks; it never substitutes host local time for an unknown Cube clock.
+
 1. Validate intent and Cube identity; persist a queued operation.
 2. Revalidate at dispatch, including radio allowance and current room membership.
 3. Save a diagnostic Cube snapshot and mark the journal attempted **before** a possible write.
@@ -83,6 +91,8 @@ Groups are reusable room selections. Exceptions persist per-room operation resul
 | File/directory | Content |
 | --- | --- |
 | `settings.json` | App connection, bound Cube serial and timezone override |
+| `recovery/healthy.json`, `previous.json` | Last two complete healthy Cube configurations, bound to serial |
+| `recovery/attempt.json` | Durable metadata-repair attempt marker; prevents uncertain replay |
 | `planner.json` | Room groups, day/weekly presets and temporary exceptions |
 | `pairing.json` | Explicit inclusion progress; never automatically replayed |
 | `operations.json` | Durable command journal |
