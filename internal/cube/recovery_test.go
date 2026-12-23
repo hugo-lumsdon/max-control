@@ -270,13 +270,27 @@ func TestHealthyBackupSurvivesEmptyReadsAndStorageFailure(t *testing.T) {
 }
 
 func TestBackupValidationAndLegacyImport(t *testing.T) {
+	t.Run("incomplete-greeting", func(t *testing.T) {
+		b := recoveryFixture(t)
+		c := recoveryClient(t, b)
+		for _, wire := range []string{"M:\r\nL:\r\n", "H:TESTCUBE01,0504f5,0113,0,0,00,32\r\nM:00,02,VgI=\r\nL:\r\n"} {
+			a, z := net.Pipe()
+			go func() { fmt.Fprint(z, wire) }()
+			_, e := c.readFrames(a, bufio.NewReader(a), true, true)
+			a.Close()
+			z.Close()
+			if e == nil {
+				t.Fatal("incomplete greeting accepted as healthy")
+			}
+		}
+	})
 	b := recoveryFixture(t)
 	raw := recoveryGreeting(t, b, true, true)
 	parsed, e := backupFromGreeting(raw, b.Serial, time.Now())
 	if e != nil || !reflect.DeepEqual(parsed.Devices, b.Devices) {
 		t.Fatal("legacy greeting not independently decoded", e)
 	}
-	for _, raw := range []string{strings.Replace(raw, b.Serial, "WRONG", 1), strings.Replace(raw, "M:00,01,", "M:", 1), strings.Replace(raw, "C:123456,", "C:ffffff,", 1)} {
+	for _, raw := range []string{strings.Replace(raw, b.Serial, "WRONG", 1), strings.Replace(raw, "M:00,01,", "M:", 1), strings.Replace(raw, "C:123456,", "C:ffffff,", 1), strings.Replace(raw, "M:00,01,", "M:00,02,", 1), strings.Replace(raw, "M:00,01,", "M:01,02,", 1)} {
 		if _, e := backupFromGreeting(raw, b.Serial, time.Now()); e == nil {
 			t.Fatal("invalid legacy backup accepted")
 		}
@@ -400,6 +414,18 @@ func TestGuidedRepairChecksIdentityBeforeSetupAndRestoresSavedWeek(t *testing.T)
 				if s.Rooms[0].ID != 4 || !reflect.DeepEqual(s.Devices[0].Schedule, b.Devices[0].Schedule) {
 					t.Fatal("saved room/week not verified")
 				}
+				c.mu.Lock()
+				c.devices["123456"].DeviceError = true
+				if c.pairingMatchesLocked() {
+					t.Error("recorded command error falsely confirmed recovered setup")
+				}
+				c.devices["123456"].DeviceError = false
+				c.devices["123456"].LinkError = true
+				if c.pairingMatchesLocked() {
+					t.Error("radio error falsely confirmed recovered setup")
+				}
+				c.mu.Unlock()
+
 			}
 			select {
 			case wire := <-bad:

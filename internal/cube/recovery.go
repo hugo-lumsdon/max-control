@@ -80,6 +80,9 @@ func (c *Client) observeConfiguration() {
 		return
 	}
 	c.emptyReads = 0
+	if !c.metaComplete {
+		return
+	}
 	if c.recoveryAttempted && c.backup != nil {
 		matches := reflect.DeepEqual(c.state.Rooms, c.backup.Rooms)
 		for _, d := range c.backup.Devices {

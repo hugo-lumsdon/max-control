@@ -82,6 +82,8 @@ type Client struct {
 	demo             bool
 	raw              []string
 	meta             [][]byte
+	metaExpected     int
+	metaComplete     bool
 	demoEnds         map[int]time.Time
 	demoAutoUntil    map[string]time.Time
 	demoBoosts       map[string]demoBoost

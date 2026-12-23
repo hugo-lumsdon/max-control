@@ -60,6 +60,9 @@ func (c *Client) readFrames(conn net.Conn, reader *bufio.Reader, initial, requir
 		if requireHeader && !sawHeader {
 			return "", fmt.Errorf("Cube greeting omitted its identity")
 		}
+		if c.metaExpected > 0 && !c.metaComplete {
+			return "", fmt.Errorf("incomplete Cube metadata")
+		}
 		c.mu.Lock()
 		// Live-only polls must not replace the complete pre-write snapshot.
 		if len(lines) > 0 && strings.HasPrefix(lines[0], "H:") {
@@ -89,6 +92,8 @@ func (c *Client) dial() (net.Conn, *bufio.Reader, error) {
 	c.closeSession()
 	c.observedConfig = map[string][]byte{}
 	c.observedLive = map[string]bool{}
+	c.metaExpected = 0
+	c.metaComplete = false
 	c.mu.Lock()
 	c.state.LastAttempt = time.Now().Format(time.RFC3339)
 	c.mu.Unlock()

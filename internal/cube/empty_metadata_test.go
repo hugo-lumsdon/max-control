@@ -84,7 +84,7 @@ func TestEmptyMetadataDoesNotAcceptMalformedOrIncompleteReplacement(t *testing.T
 	if err := c.ingest("M:"); err != nil {
 		t.Fatal(err)
 	}
-	for _, frame := range []string{"M:broken", "M:00,01,%%%", "M:00,01,VgI="} {
+	for _, frame := range []string{"M:broken", "M:00,01,%%%", "M:00,01,VgI=", "M:00,00,VgIAAA==", "M:00,ff,VgIAAA=="} {
 		if err := c.ingest(frame); err == nil {
 			t.Fatalf("accepted malformed metadata: %q", frame)
 		}

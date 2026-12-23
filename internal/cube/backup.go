@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -163,6 +164,7 @@ func backupFromGreeting(raw, serial string, at time.Time) (*CubeBackup, error) {
 	configs := map[string][]byte{}
 	var devices []Device
 	identity := false
+	index, total := 0, 0
 	for _, line := range strings.Split(strings.ReplaceAll(raw, "\r", ""), "\n") {
 		switch {
 		case strings.HasPrefix(line, "H:"):
@@ -172,6 +174,16 @@ func backupFromGreeting(raw, serial string, at time.Time) (*CubeBackup, error) {
 			if len(p) != 3 {
 				return nil, fmt.Errorf("incomplete metadata")
 			}
+			i, e := strconv.ParseInt(p[0], 16, 32)
+			if e != nil || int(i) != index {
+				return nil, fmt.Errorf("out-of-order backup metadata")
+			}
+			n, e := strconv.ParseInt(p[1], 16, 32)
+			if e != nil || n < 1 || n > 64 || index > 0 && int(n) != total {
+				return nil, fmt.Errorf("invalid backup metadata count")
+			}
+			total = int(n)
+			index++
 			v, e := Decode(p[2])
 			if e != nil {
 				return nil, e
@@ -189,7 +201,7 @@ func backupFromGreeting(raw, serial string, at time.Time) (*CubeBackup, error) {
 			configs[p[0]] = v
 		}
 	}
-	if !identity {
+	if !identity || index != total || total == 0 {
 		return nil, fmt.Errorf("wrong Cube")
 	}
 	var e error

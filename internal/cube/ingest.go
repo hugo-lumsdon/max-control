@@ -55,6 +55,8 @@ func (c *Client) ingest(line string) error {
 		// old devices as though they were still reported by this Cube.
 		if body == "" {
 			c.meta = nil
+			c.metaExpected = 0
+			c.metaComplete = false
 			c.state.Rooms = []Room{}
 			c.state.Devices = []*Device{}
 			c.devices = map[string]*Device{}
@@ -81,8 +83,16 @@ func (c *Client) ingest(line string) error {
 		if e != nil {
 			return e
 		}
+		if count < 1 || count > 64 || idx < 0 || idx >= count {
+			return fmt.Errorf("invalid metadata fragment count")
+		}
 		if idx == 0 {
 			c.meta = nil
+			c.metaExpected = int(count)
+			c.metaComplete = false
+		}
+		if int(count) != c.metaExpected {
+			return fmt.Errorf("metadata fragment count changed")
 		}
 		if int(idx) != len(c.meta) {
 			return fmt.Errorf("out-of-order metadata")
@@ -113,6 +123,7 @@ func (c *Client) ingest(line string) error {
 				c.state.Devices = append(c.state.Devices, &d)
 			}
 			c.devices = next
+			c.metaComplete = true
 			c.state.ConfigurationWarning = ""
 		}
 	case "C:":

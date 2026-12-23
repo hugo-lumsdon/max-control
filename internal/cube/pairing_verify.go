@@ -64,6 +64,9 @@ func (c *Client) pairingMatchesLocked() bool {
 	if actual == nil || actual.RoomID != expected.RoomID || actual.Type != expected.Type || actual.Serial != expected.Serial || actual.Name != expected.Name {
 		return false
 	}
+	if actual.DeviceError || actual.LinkError {
+		return false
+	}
 	if len(expected.Schedule) > 0 && !reflect.DeepEqual(actual.Schedule, expected.Schedule) {
 		return false
 	}
