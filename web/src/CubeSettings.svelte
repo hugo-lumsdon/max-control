@@ -2,6 +2,7 @@
   import { tabKeydown } from './tabs.js';
   import BoostSettings from './BoostSettings.svelte';
   import DevicePairing from './DevicePairing.svelte';
+  import CubeRecovery from './CubeRecovery.svelte';
   import { request } from './api.js';
   export let state;
   export let onReload = async () => {};
@@ -102,7 +103,7 @@
   onkeydown={tabKeydown}
   aria-label="Settings sections"
 >
-  {#each [['connection', 'Connection'], ['clock', 'Clock & timezone'], ['devices', 'Devices'], ['boost', 'Boost'], ['backup', 'Configuration']] as [id, label]}
+  {#each [['connection', 'Connection'], ['clock', 'Clock & timezone'], ['devices', 'Devices'], ['boost', 'Boost'], ['backup', 'Configuration'], ['recovery', 'Recovery']] as [id, label]}
     <button
       role="tab"
       id={`settings-tab-${id}`}
@@ -118,7 +119,18 @@
   {/each}
 </div>
 <div class="settings-grid">
-  {#if tab === 'connection'}
+  {#if tab === 'recovery'}
+    <div
+      class="system-panel"
+      role="tabpanel"
+      tabindex="0"
+      id="settings-panel-recovery"
+      aria-labelledby="settings-tab-recovery"
+    >
+      <CubeRecovery {state} {onReload} />
+      <DevicePairing {state} {onReload} recoveryOnly />
+    </div>
+  {:else if tab === 'connection'}
     <div
       class="system-panel"
       role="tabpanel"

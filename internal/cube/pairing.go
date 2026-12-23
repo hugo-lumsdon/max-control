@@ -18,17 +18,18 @@ import (
 // Pairing records a bounded inclusion session and any incomplete setup. It is
 // persisted for diagnosis/recovery, but never automatically replayed on restart.
 type Pairing struct {
-	SetupStarted bool    `json:"setupStarted,omitempty"`
-	VerifyBy     string  `json:"verifyBy,omitempty"`
-	CubeSerial   string  `json:"cubeSerial"`
-	ID           string  `json:"id"`
-	Status       string  `json:"status"`
-	Detail       string  `json:"detail"`
-	Until        string  `json:"until"`
-	RoomID       int     `json:"roomId"`
-	RoomName     string  `json:"roomName,omitempty"`
-	Name         string  `json:"name"`
-	Device       *Device `json:"device,omitempty"`
+	RecoveryAddress string  `json:"recoveryAddress,omitempty"`
+	SetupStarted    bool    `json:"setupStarted,omitempty"`
+	VerifyBy        string  `json:"verifyBy,omitempty"`
+	CubeSerial      string  `json:"cubeSerial"`
+	ID              string  `json:"id"`
+	Status          string  `json:"status"`
+	Detail          string  `json:"detail"`
+	Until           string  `json:"until"`
+	RoomID          int     `json:"roomId"`
+	RoomName        string  `json:"roomName,omitempty"`
+	Name            string  `json:"name"`
+	Device          *Device `json:"device,omitempty"`
 }
 
 func (c *Client) pairingActiveLocked() bool {
@@ -91,6 +92,10 @@ func (c *Client) pairingStatus(status, detail string) error {
 // normal commands cannot overlap; the native 60-second timer also bounds it if
 // the app or TCP connection disappears. Starting again is always explicit.
 func (c *Client) StartPairing(room int, roomName, name string) (*Pairing, error) {
+	return c.startPairing(room, roomName, name, "")
+}
+
+func (c *Client) startPairing(room int, roomName, name, recoveryAddress string) (*Pairing, error) {
 	if len(strings.TrimSpace(name)) < 1 || len(name) > 80 {
 		return nil, fmt.Errorf("enter a device name of 1–80 characters")
 	}
@@ -105,6 +110,25 @@ func (c *Client) StartPairing(room int, roomName, name string) (*Pairing, error)
 	fail := func(err error) (*Pairing, error) { c.mu.Unlock(); c.ioMu.Unlock(); return nil, err }
 	if !c.state.Connected {
 		return fail(fmt.Errorf("Cube is offline"))
+	}
+	if recoveryAddress != "" {
+		if c.backup == nil || c.backup.Serial != c.state.Serial {
+			return fail(fmt.Errorf("no matching recovery backup"))
+		}
+		matched := false
+		for _, d := range c.backup.Devices {
+			if d.Address == recoveryAddress && d.Name == name && d.RoomID == room {
+				matched = true
+			}
+		}
+		if !matched || c.devices[recoveryAddress] != nil {
+			return fail(fmt.Errorf("recovery device is unavailable or already paired"))
+		}
+		for _, r := range c.state.Rooms {
+			if r.ID == room && r.Name != roomName {
+				return fail(fmt.Errorf("saved room ID is now used by another room"))
+			}
+		}
 	}
 	if c.state.Duty >= 80 {
 		return fail(fmt.Errorf("pairing needs spare radio allowance; wait until usage is below 80%%"))
@@ -128,18 +152,19 @@ func (c *Client) StartPairing(room int, roomName, name string) (*Pairing, error)
 			return fail(fmt.Errorf("a room with this name already exists"))
 		}
 	}
-	if room != 0 && !found {
+	if room != 0 && !found && recoveryAddress == "" {
 		return fail(fmt.Errorf("choose an existing room or create a new one"))
 	}
 	if len(c.state.Devices) >= 50 {
 		return fail(fmt.Errorf("Cube already has 50 devices"))
 	}
-	if !c.demo && (len(c.meta) == 0 || len(c.meta[0]) < 2 || c.meta[0][0] != 0x56 || c.meta[0][1] != 0x02) {
+	if !c.demo && c.state.ConfigurationWarning == "" && (len(c.meta) == 0 || len(c.meta[0]) < 2 || c.meta[0][0] != 0x56 || c.meta[0][1] != 0x02) {
 		return fail(fmt.Errorf("pairing requires recognised Cube metadata"))
 	}
 	cancel := make(chan struct{})
 	c.pairingCancel = cancel
 	c.state.Pairing = &Pairing{ID: rand.Text(), CubeSerial: c.state.Serial, Status: "listening", Detail: "Put one new device into pairing mode. Listening for 60 seconds.", Until: time.Now().Add(c.pairingWindow).Format(time.RFC3339), RoomID: room, RoomName: roomName, Name: strings.TrimSpace(name)}
+	c.state.Pairing.RecoveryAddress = recoveryAddress
 	copy := *c.state.Pairing
 	c.mu.Unlock()
 	if err := c.pairingStatus("listening", copy.Detail); err != nil {
@@ -212,6 +237,14 @@ func (c *Client) runPairing(cancel <-chan struct{}) {
 		return
 	}
 	c.mu.Lock()
+	if c.state.Pairing.RecoveryAddress != "" {
+		expected := c.recoveryDeviceLocked(c.state.Pairing.RecoveryAddress)
+		if expected == nil || device.Address != expected.Address || device.Serial != expected.Serial || device.Type != expected.Type {
+			c.mu.Unlock()
+			_ = c.pairingStatus("failed", "A different device entered pairing mode. No device setup was sent; try the selected valve again.")
+			return
+		}
+	}
 	select {
 	case <-cancel:
 		c.mu.Unlock()

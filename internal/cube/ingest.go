@@ -19,6 +19,9 @@ func (c *Client) ingest(line string) error {
 	switch line[:2] {
 	case "H:":
 		p := strings.Split(body, ",")
+		if len(p) < 7 || p[0] == "" {
+			return fmt.Errorf("invalid Cube greeting")
+		}
 		if len(p) > 6 {
 			if c.state.ExpectedSerial != "" && p[0] != c.state.ExpectedSerial {
 				return fmt.Errorf("address belongs to Cube %s, expected %s", p[0], c.state.ExpectedSerial)
@@ -47,6 +50,21 @@ func (c *Client) ingest(line string) error {
 			}
 		}
 	case "M:":
+		// Unconfigured Cubes can send a bare M: followed by C: and L:.
+		// Keep the connection usable for explicit pairing, but never retain
+		// old devices as though they were still reported by this Cube.
+		if body == "" {
+			c.meta = nil
+			c.state.Rooms = []Room{}
+			c.state.Devices = []*Device{}
+			c.devices = map[string]*Device{}
+			warning := "Cube returned no room or device list (empty M: frame). If rooms are missing unexpectedly, check or restart the Cube before pairing devices again."
+			if c.state.ConfigurationWarning != warning {
+				c.log("WARN", "configuration", warning, "", "")
+			}
+			c.state.ConfigurationWarning = warning
+			return nil
+		}
 		p := strings.SplitN(body, ",", 3)
 		if len(p) != 3 {
 			return fmt.Errorf("invalid metadata")
@@ -95,6 +113,7 @@ func (c *Client) ingest(line string) error {
 				c.state.Devices = append(c.state.Devices, &d)
 			}
 			c.devices = next
+			c.state.ConfigurationWarning = ""
 		}
 	case "C:":
 		p := strings.SplitN(body, ",", 2)
@@ -104,6 +123,9 @@ func (c *Client) ingest(line string) error {
 		b, e := Decode(p[1])
 		if e != nil {
 			return e
+		}
+		if c.observedConfig != nil {
+			c.observedConfig[strings.ToLower(p[0])] = append([]byte(nil), b...)
 		}
 		if len(b) >= 238 && b[4] == 0 {
 			c.cubeTimezoneData = append([]byte(nil), b[214:238]...)
@@ -120,12 +142,32 @@ func (c *Client) ingest(line string) error {
 		if e != nil {
 			return e
 		}
+		if c.observedLive != nil {
+			c.observedLive = map[string]bool{}
+			for i := 0; i < len(b); {
+				n := int(b[i])
+				if n < 3 || i+1+n > len(b) {
+					break
+				}
+				c.observedLive[addr(b[i+1:i+4])] = true
+				i += n + 1
+			}
+		}
 		before := map[string]string{}
 		for a, d := range c.devices {
 			before[a] = d.ReportStatus + fmt.Sprint(d.BatteryLow, d.LinkError)
 		}
 		if e := Live(b, c.devices, time.Now().Format(time.RFC3339)); e != nil {
 			return e
+		}
+		if len(c.meta) > 0 && c.observedLive != nil {
+			for address, d := range c.devices {
+				if !c.observedLive[address] {
+					d.Valid = false
+					d.TemperatureReported = false
+					d.ReportStatus = "Device absent from Cube live list"
+				}
+			}
 		}
 		for a, d := range c.devices {
 			level := "DEBUG"

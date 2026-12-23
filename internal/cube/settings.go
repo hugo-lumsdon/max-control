@@ -166,6 +166,7 @@ func (c *Client) saveConnection(mode, address, serial string, override *string) 
 		return fmt.Errorf("Cube is busy; wait for the current read or write to finish")
 	}
 	defer c.ioMu.Unlock()
+	c.closeSession()
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.pendingWritesLocked() {

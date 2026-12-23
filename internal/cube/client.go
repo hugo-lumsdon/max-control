@@ -1,7 +1,9 @@
 package cube
 
 import (
+	"bufio"
 	"encoding/json"
+	"net"
 	"sync"
 	"time"
 
@@ -55,6 +57,12 @@ type State struct {
 	QueueLength      int          `json:"queueLength"`
 	PollSeconds      int          `json:"pollSeconds"`
 	Demo             bool         `json:"demo"`
+
+	// A readable but empty configuration is distinct from a transport failure.
+	ConfigurationWarning string    `json:"configurationWarning,omitempty"`
+	Recovery             *Recovery `json:"recovery,omitempty"`
+	CubeTimeEstimated    bool      `json:"cubeTimeEstimated,omitempty"`
+	PersistentConnection bool      `json:"persistentConnection"`
 }
 
 // Client owns the Cube identity, cached state and serialized hardware worker.
@@ -81,6 +89,15 @@ type Client struct {
 	timezoneOverride string
 	logger           *diagnostics.Logger
 	refreshRequests  chan struct{}
+	// Only ioMu owners may use or replace the persistent polling session.
+	session           net.Conn
+	sessionReader     *bufio.Reader
+	backup            *CubeBackup
+	recoveryAttempted bool
+	emptyReads        int
+	observedConfig    map[string][]byte
+	observedLive      map[string]bool
+	inventoryProbed   bool
 }
 
 // New loads persisted configuration and command recovery state; Run starts I/O.
@@ -107,6 +124,7 @@ func New(address, dir string, demo bool) *Client {
 	c.loadSettings()
 	c.loadJournal()
 	c.loadPairing()
+	c.loadCubeBackup()
 	return c
 }
 
@@ -121,6 +139,11 @@ func (c *Client) Snapshot() State {
 	_ = json.Unmarshal(b, &s)
 	// Derived presentation fields never overwrite reported targets or persist.
 	wall, known := scheduleClock(s, time.Now())
+	if known {
+		read, _ := time.Parse(time.RFC3339, s.CubeTimeReadAt)
+		s.CubeTimeEstimated = time.Since(read) > 90*time.Second
+		s.CubeTime = wall.Format("2006-01-02T15:04")
+	}
 	for _, d := range s.Devices {
 		d.ScheduledTarget = nil
 		d.TargetDiffers = false

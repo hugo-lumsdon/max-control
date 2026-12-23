@@ -69,6 +69,7 @@ func NewWithHistory(c *cube.Client, plan *planner.Planner, logs *diagnostics.Log
 	registerConfiguration(mux, c, plan, logs)
 	registerPresets(mux, plan)
 	registerPairing(mux, c)
+	registerRecovery(mux, c)
 	mux.HandleFunc("POST /api/devices/{address}", func(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Kind            string          `json:"kind"`

@@ -25,9 +25,21 @@ func schedulePeriod(d *Device, wall time.Time) (Period, bool) {
 // Minute precision is intentional: no RF timestamp or valve clock is available.
 func scheduleClock(s State, now time.Time) (time.Time, bool) {
 	read, err := time.Parse(time.RFC3339, s.CubeTimeReadAt)
-	if !s.Connected || err != nil || now.Sub(read) < 0 || now.Sub(read) > 90*time.Second {
+	if !s.Connected || err != nil || now.Sub(read) < 0 {
 		return time.Time{}, false
 	}
-	wall, err := time.Parse("2006-01-02T15:04", s.CubeTime)
-	return wall, err == nil
+	if now.Sub(read) <= 90*time.Second {
+		wall, e := time.Parse("2006-01-02T15:04", s.CubeTime)
+		return wall.Add(now.Sub(read)), e == nil
+	}
+	// Persistent sessions do not receive a new H: every poll. Advance the
+	// sampled Cube clock only while live reads remain recent. Use its IANA
+	// zone so elapsed time crosses DST correctly; never substitute host time.
+	sync, e := time.Parse(time.RFC3339, s.LastSync)
+	zone, e2 := time.LoadLocation(s.CubeTimezone)
+	if !s.PersistentConnection || e != nil || e2 != nil || s.CubeTimezone == "" || now.Sub(sync) < 0 || now.Sub(sync) > 90*time.Second {
+		return time.Time{}, false
+	}
+	wall, e := time.ParseInLocation("2006-01-02T15:04", s.CubeTime, zone)
+	return wall.Add(now.Sub(read)), e == nil
 }

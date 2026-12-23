@@ -67,6 +67,9 @@ func (c *Client) pairingMatchesLocked() bool {
 	if len(expected.Schedule) > 0 && !reflect.DeepEqual(actual.Schedule, expected.Schedule) {
 		return false
 	}
+	if expected.Mode != "" && (!actual.Valid || actual.Mode != expected.Mode) {
+		return false
+	}
 	if expected.Target != nil && (!actual.Valid || actual.Target == nil || *actual.Target != *expected.Target || actual.Mode != expected.Mode) {
 		return false
 	}

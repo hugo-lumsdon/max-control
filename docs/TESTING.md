@@ -27,7 +27,7 @@ For one browser: `npm run test:e2e -- --project=chromium`. For the browser repor
 
 ## Coverage
 
-**109 Go test functions**, one fuzz target, **25 JavaScript tests**, and **38 browser scenarios across Chromium, Firefox and WebKit** (114 executions).
+**122 Go test functions**, one fuzz target, **25 JavaScript tests**, and **41 browser scenarios across Chromium, Firefox and WebKit** (123 executions).
 
 | Area | Checks |
 | --- | --- |
@@ -60,3 +60,7 @@ Regression coverage includes Resume with an incorrect Auto target, both valves i
 Room profile delivery also checks independent packets for both valves, native individual-address flags and repair of only the member whose programme differs. Live acceptance remains distinct from complete room readback.
 
 Recorded-error regressions cover the failed command byte, cleared/unknown records, affected-room scope, no-op isolation, error-clear-before-write ordering, rejected/missing acknowledgements, a second-member recovery failure that blocks heating writes, malformed destinations, backup failure/evidence and restart recovery. Browser checks distinguish command warnings from physical faults while keeping compact valve details visible.
+
+Empty-metadata regressions cover startup, loss of an existing device list, continued configuration reads, malformed/partial replacements and recovery on later polls without configuration writes. Browser checks keep the warning visible and pairing available, then restore rooms automatically when their list returns.
+
+Persistent-session regressions cover connection reuse, dropped sockets, changed-inventory greeting probes, clock extrapolation/DST and stale-read rejection. Recovery tests cover bounded backup rotation, legacy import, identity/room checks, missing links, durable intent failures, lost acknowledgements, restart replay prevention, wrong-device rejection and native guided programme restoration. API tests reject cross-site/invalid recovery requests and exercise successful selected-device pairing. Browser tests cover saved-valve progress, automatic updates and visible recovery failures.
