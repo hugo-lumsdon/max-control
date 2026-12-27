@@ -5,7 +5,7 @@ RUN npm ci
 COPY web/ ./
 RUN npm run build
 
-FROM golang:1.27.4-alpine AS backend
+FROM golang:1.27.5-alpine AS backend
 WORKDIR /app
 COPY go.mod ./
 COPY cmd/ cmd/
